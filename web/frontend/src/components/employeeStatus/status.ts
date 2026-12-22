@@ -1,11 +1,13 @@
 import type { Employee } from '../../api'
 
-// The five statuses an employee shows, derived from whether their tmux
+// The six statuses an employee shows, derived from whether their tmux
 // session runs (and whether they should be at work: onDuty) and the last claude hook event the backend stored (with its
 // detail: the notification_type of a Notification, the tool of a
-// PreToolUse / PostToolUse; and the Notification's message).
+// PreToolUse / PostToolUse / PermissionRequest, allow or deny of a
+// PermissionDecided; and the Notification's message or the request's
+// summary), plus `unseen`: finished while nobody had the terminal open.
 
-export type StatusKey = 'working' | 'waiting' | 'error' | 'idle' | 'offline'
+export type StatusKey = 'working' | 'waiting' | 'error' | 'review' | 'idle' | 'offline'
 
 export interface EmployeeStatusInfo {
   key: StatusKey
@@ -13,11 +15,13 @@ export interface EmployeeStatusInfo {
   label: string
   // a short line about what is going on, for cards and headers
   detail: string
-  // the employee needs you: waiting for an answer, or failed
+  // the employee needs you: waiting for an answer, or failed. 待查看
+  // (review) is not: it can wait until you look
   attention: boolean
 }
 
 export type StatusFields = Pick<Employee, 'running' | 'onDuty' | 'lastEvent' | 'lastEventDetail' | 'lastEventMessage'>
+  & Partial<Pick<Employee, 'unseen'>>
 
 function make(key: StatusKey, label: string, detail: string): EmployeeStatusInfo {
   return { key, label, detail, attention: key === 'waiting' || key === 'error' }
@@ -27,6 +31,7 @@ export function deriveStatus(employee: StatusFields): EmployeeStatusInfo {
   const { running, lastEvent } = employee
   const detail = employee.lastEventDetail ?? ''
   const message = employee.lastEventMessage ?? ''
+  const unseen = employee.unseen ?? false
   if (!running) {
     // should be at work but the session is gone: claude ended on its own
     if (employee.onDuty) return make('error', '意外結束', 'claude 沒有正常下班，按「重新上班」接續')
@@ -45,10 +50,16 @@ export function deriveStatus(employee: StatusFields): EmployeeStatusInfo {
         case 'elicitation_dialog':
           return make('waiting', '等你回答', message || '有問題要你回答')
         case 'idle_prompt':
+          if (unseen) return make('review', '待查看', '做完了，你還沒看過結果')
           return make('idle', '等你下一步', message || '做完了，等你交代下一件事')
         default:
           return make('waiting', '有事找你', message || '有事要你處理')
       }
+    case 'PermissionRequest':
+      // answered on the web (快速批准) or in the terminal, whichever first
+      return make('waiting', '等你批准', `要使用 ${detail || '工具'}${message ? `：${message}` : ''}`)
+    case 'PermissionDecided':
+      return make('working', '工作中', detail === 'deny' ? '已拒絕，等 claude 回應' : '已批准，繼續工作')
     case 'PreToolUse':
       if (detail === 'AskUserQuestion') return make('waiting', '有問題問你', '在終端機選一個答案')
       return make('working', '工作中', detail ? `正在使用 ${detail}` : '正在使用工具')
@@ -59,6 +70,7 @@ export function deriveStatus(employee: StatusFields): EmployeeStatusInfo {
     case 'StopFailure':
       return make('error', '出錯', '上一個工作失敗了')
     case 'Stop':
+      if (unseen) return make('review', '待查看', '做完了，你還沒看過結果')
       return make('idle', '做完了', '等你下一步')
     default:
       return make('idle', '待命', '已就緒')
@@ -66,10 +78,11 @@ export function deriveStatus(employee: StatusFields): EmployeeStatusInfo {
 }
 
 // What the arrow keys / Enter answer in the terminal: claude's own pickers
-// (trust, permission, AskUserQuestion, elicitation).
+// (trust, permission, AskUserQuestion, elicitation). A PermissionRequest is
+// both: the dialog is in the terminal while the web can answer it too.
 export function isTerminalPrompt(employee: StatusFields): boolean {
   if (!employee.running) return false
-  if (employee.lastEvent === '') return true
+  if (employee.lastEvent === '' || employee.lastEvent === 'PermissionRequest') return true
   if (employee.lastEvent === 'Notification') {
     return employee.lastEventDetail === 'permission_prompt' || employee.lastEventDetail === 'elicitation_dialog'
   }
@@ -81,6 +94,7 @@ export const statusColorVar: Record<StatusKey, string> = {
   working: 'var(--color-status-working)',
   waiting: 'var(--color-status-waiting)',
   error: 'var(--color-status-error)',
+  review: 'var(--color-primary-dark)',
   idle: 'var(--color-status-idle)',
   offline: 'var(--color-status-offline)',
 }

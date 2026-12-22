@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { api } from '../../apiClient'
 import { forgetSession } from '../../auth/session'
 import AttentionBell from './AttentionBell'
+import { useOffice } from '../../office/officeContext'
 import styles from './topbar.module.css'
 
 // The bar on top of every signed-in page: brand, navigation, "新增員工"
@@ -11,6 +12,8 @@ import styles from './topbar.module.css'
 export default function TopBar({ children }: { children?: React.ReactNode }) {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
+  const { maxActive, active, loading } = useOffice()
+  const full = maxActive > 0 && active >= maxActive
 
   useEffect(() => {
     let cancelled = false
@@ -61,6 +64,14 @@ export default function TopBar({ children }: { children?: React.ReactNode }) {
         <div className={styles.middle}>{children}</div>
 
         <div className={styles.actions}>
+          {!loading && maxActive > 0 && (
+            <span
+              className={`${styles.quota} ${full ? styles.quotaFull : ''}`}
+              title={full ? '同時上班的人數已達上限' : '同時上班的人數（設定 office.maxActive）'}
+            >
+              上班中 <strong>{active} / {maxActive}</strong>
+            </span>
+          )}
           <Link to="/?hire=1" className={styles.hire}>
             <span aria-hidden="true">＋</span> 新增員工
           </Link>

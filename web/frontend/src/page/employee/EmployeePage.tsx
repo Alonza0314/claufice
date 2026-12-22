@@ -10,7 +10,7 @@ import { useNotifications } from '../../hooks/useNotifications'
 import { routeNotice, useRouteNotice } from '../../hooks/useRouteNotice'
 import { api, extractErrorMessage } from '../../apiClient'
 import type { Employee } from '../../api'
-import { useOffice } from '../../office/officeContext'
+import { startLimitReason, useOffice } from '../../office/officeContext'
 import { attentionKey } from '../../office/attention'
 import TerminalPanel from './TerminalPanel'
 import AttentionBanner from './AttentionBanner'
@@ -32,8 +32,8 @@ function EmployeeSeat({ id }: { id: string }) {
   const { errors, successes, addError, addSuccess, removeNotification } = useNotifications()
   // e.g. "已重新聘用" from the former employees page
   useRouteNotice(addSuccess, addError)
-  // the shared office watcher keeps every employee fresh (every 3 s)
-  const { employees, refresh } = useOffice()
+  // the shared office watcher keeps every employee fresh (live channel + polling)
+  const { employees, refresh, approvals: allApprovals, maxActive, active } = useOffice()
   const listed = employees.find((person) => person.id === id) ?? null
   // read once on its own: tells a missing seat (404) apart, and shows the
   // employee before the watcher's next read
@@ -169,11 +169,15 @@ function EmployeeSeat({ id }: { id: string }) {
   const info = employee
     ? deriveStatus(employee)
     : deriveStatus({ running: false, onDuty: false, lastEvent: '', lastEventDetail: '', lastEventMessage: '' })
-  const needsYou = employee !== null && info.attention
+  // this employee's pending approvals, answerable from the banner
+  const approvals = allApprovals.filter((approval) => approval.employeeId === id)
+  const needsYou = employee !== null && (info.attention || approvals.length > 0)
+  // office.maxActive reached: no start (a restart is not limited)
+  const startBlocked = startLimitReason(maxActive, active, running)
   // ended on its own (意外結束): starting again picks the conversation up
   const crashed = employee !== null && !running && info.key === 'error'
   const startButton = (
-    <Button onClick={handleStart} disabled={busy !== null}>
+    <Button onClick={handleStart} disabled={busy !== null || startBlocked !== ''}>
       {busy === 'start' ? '啟動中…' : crashed ? '重新上班' : '上班'}
     </Button>
   )
@@ -189,6 +193,7 @@ function EmployeeSeat({ id }: { id: string }) {
           status={info}
           busy={busy}
           startButton={startButton}
+          startBlocked={startBlocked}
           onInterrupt={handleInterrupt}
           onRestart={handleRestart}
           onStop={handleStop}
@@ -256,7 +261,7 @@ function EmployeeSeat({ id }: { id: string }) {
               <div className={styles.infoBody}>{infoPanel}</div>
             </details>
 
-            {employee && needsYou && <AttentionBanner employee={employee} status={info} />}
+            {employee && needsYou && <AttentionBanner employee={employee} status={info} approvals={approvals} />}
 
             <section className={styles.stage} aria-label="終端機">
               <TerminalPanel
@@ -267,6 +272,7 @@ function EmployeeSeat({ id }: { id: string }) {
                 onEnded={handleEnded}
                 onConnection={setTerminalConnection}
                 startButton={startButton}
+                startNote={startBlocked}
               />
             </section>
           </main>

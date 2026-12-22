@@ -18,6 +18,8 @@ interface TerminalPanelProps {
   onEnded: () => void
   onConnection: (state: ConnectionState) => void
   startButton: ReactNode
+  // why the start button is off, shown under it; '' when it is not
+  startNote?: string
 }
 
 // the backend closes with this when the tmux session is gone
@@ -50,7 +52,7 @@ const theme: ITheme = {
   brightWhite: '#f6fcfd',
 }
 
-export default function TerminalPanel({ id, running, starts, focusSignal, onEnded, onConnection, startButton }: TerminalPanelProps) {
+export default function TerminalPanel({ id, running, starts, focusSignal, onEnded, onConnection, startButton, startNote = '' }: TerminalPanelProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -195,6 +197,7 @@ export default function TerminalPanel({ id, running, starts, focusSignal, onEnde
             <p className={styles.offCode}>[session closed]</p>
             <p className={styles.offText}>沒在上班。按「上班」讓他回到座位。</p>
             {startButton}
+            {startNote && <p className={styles.offText}>{startNote}。</p>}
           </div>
         )}
       </div>

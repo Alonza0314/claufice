@@ -1,0 +1,306 @@
+/* the office floor: light tiles with thin grout lines, in the brand's blues */
+.floor {
+  position: relative;
+  min-width: 0;
+  padding: 1.1rem clamp(0.9rem, 2vw, 1.4rem) 1.5rem;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background-color: #eef8fb;
+  background-image:
+    linear-gradient(rgba(105, 158, 174, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(105, 158, 174, 0.12) 1px, transparent 1px),
+    linear-gradient(45deg, rgba(183, 221, 232, 0.28) 25%, transparent 25%, transparent 75%, rgba(183, 221, 232, 0.28) 75%),
+    linear-gradient(45deg, rgba(183, 221, 232, 0.28) 25%, transparent 25%, transparent 75%, rgba(183, 221, 232, 0.28) 75%);
+  background-size: 48px 48px, 48px 48px, 96px 96px, 96px 96px;
+  background-position: 0 0, 0 0, 0 0, 48px 48px;
+  box-shadow: inset 0 2px 14px rgba(35, 63, 73, 0.07), var(--shadow-md);
+  animation: cf-fade-up 0.5s var(--ease-out) both;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--color-primary-dark);
+}
+
+.title {
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--color-text-secondary);
+}
+
+/* rows of desks: an aisle (the row gap) between them */
+.desks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1.75rem 1rem;
+}
+
+.slot {
+  display: flex;
+  min-width: 0;
+  animation: cf-fade-up 0.45s var(--ease-out) both;
+}
+
+.desk {
+  --c: var(--color-status-idle);
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.95rem 0.75rem 0.85rem;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), border-color 0.25s var(--ease-out), background 0.25s var(--ease-out);
+}
+
+.working { --c: var(--color-status-working); }
+.waiting { --c: var(--color-status-waiting); }
+.error { --c: var(--color-status-error); }
+.review { --c: var(--color-primary-dark); }
+.idle { --c: var(--color-accent); }
+.offline { --c: var(--color-status-offline); }
+
+/* a status light along the top edge */
+.desk::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  right: 1rem;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--c);
+  opacity: 0.85;
+}
+
+.desk:hover,
+.desk:focus-visible {
+  transform: translateY(-3px);
+  background: #fff;
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-glow), var(--shadow-lg);
+}
+
+.desk:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 3px;
+}
+
+/* off duty: the seat is empty, the desk fades back */
+.desk.offline {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: var(--shadow-sm);
+}
+
+.desk.offline .name {
+  color: var(--color-text-secondary);
+}
+
+/* needs you: a red frame around the desk */
+.needsYou,
+.needsYou:hover,
+.needsYou:focus-visible {
+  border-color: var(--color-status-error);
+  box-shadow: 0 0 0 1px var(--color-status-error), 0 0 24px -6px var(--color-status-error), var(--shadow-md);
+}
+
+.station {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* the desk surface the monitor stands on */
+.tabletop {
+  display: block;
+  width: 124px;
+  max-width: 100%;
+  height: 9px;
+  margin-top: -5px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #b7dde8 0%, #699eae 100%);
+  box-shadow: 0 6px 10px -6px rgba(35, 63, 73, 0.55);
+}
+
+.flag {
+  --pulse-color: rgba(229, 115, 115, 0.6);
+  position: absolute;
+  top: -0.35rem;
+  right: -0.45rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-status-error);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #fff;
+  animation: cf-pulse 1.2s ease-out infinite;
+}
+
+.plate {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.name {
+  max-width: 100%;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.role {
+  max-width: 100%;
+  margin-top: -0.2rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* what they are doing: two lines at most */
+.activity {
+  width: 100%;
+  margin-top: 0.1rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c) 10%, rgba(246, 252, 253, 0.95));
+  border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ago {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+}
+
+/* the empty desk at the end: hire someone */
+.emptyDesk {
+  flex: 1;
+  min-width: 0;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1rem 0.75rem;
+  border-radius: var(--radius-lg);
+  border: 2px dashed var(--color-border-strong);
+  background: rgba(255, 255, 255, 0.35);
+  font: inherit;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out), transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+
+.emptyStation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.plus {
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.55rem;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  color: var(--color-text-primary);
+  font-size: 1.35rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px -6px rgba(105, 158, 174, 0.8);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.emptyStation .tabletop {
+  width: 96px;
+  margin-top: 0;
+  opacity: 0.55;
+}
+
+.emptyTitle {
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.emptyHint {
+  font-size: 0.8rem;
+}
+
+.emptyDesk:hover,
+.emptyDesk:focus-visible {
+  border-color: var(--color-primary-dark);
+  background: rgba(220, 239, 245, 0.7);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-glow);
+}
+
+.emptyDesk:hover .plus,
+.emptyDesk:focus-visible .plus {
+  transform: rotate(90deg) scale(1.05);
+}
+
+@media (max-width: 480px) {
+  .desks {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1.25rem 0.75rem;
+  }
+}

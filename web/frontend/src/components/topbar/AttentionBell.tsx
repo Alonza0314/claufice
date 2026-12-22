@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Avatar from '../avatar/Avatar'
+import ApprovalCard from '../approval/ApprovalCard'
 import { deriveStatus } from '../employeeStatus/status'
 import { useOffice } from '../../office/officeContext'
 import {
@@ -13,11 +14,12 @@ import {
 import { formatFull, formatRelative } from '../../lib/employeeFormat'
 import styles from './bell.module.css'
 
-// The bell in the top bar: how many employees need you, a list of them, and
-// the switch for desktop notifications (the browser only asks for that
+// The bell in the top bar: how many things wait for you, the pending
+// approvals (answerable right here) above the other employees who need you,
+// and the switch for desktop notifications (the browser only asks for that
 // permission from a click, so it lives here).
 export default function AttentionBell() {
-  const { attention, syncedAt } = useOffice()
+  const { queue, syncedAt } = useOffice()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [permission, setPermission] = useState<DesktopPermission>(desktopPermission)
@@ -66,8 +68,11 @@ export default function AttentionBell() {
     navigate(seatPath(id))
   }
 
-  const count = attention.length
-  const onlyErrors = count > 0 && attention.every((employee) => deriveStatus(employee).key === 'error')
+  const count = queue.length
+  const approvals = queue.flatMap((item) => (item.kind === 'approval' ? [item] : []))
+  const others = queue.flatMap((item) => (item.kind === 'employee' ? [item.employee] : []))
+  const onlyErrors = count > 0 && approvals.length === 0
+    && others.every((employee) => deriveStatus(employee).key === 'error')
   const label = count > 0 ? `需要你處理：${count} 位` : '需要你處理：沒有'
 
   return (
@@ -100,7 +105,12 @@ export default function AttentionBell() {
             <p className={styles.empty}>目前沒有人在等你。</p>
           ) : (
             <ul className={styles.list}>
-              {attention.map((employee) => {
+              {approvals.map((item) => (
+                <li key={item.id} className={styles.approval}>
+                  <ApprovalCard approval={item.approval} employee={item.employee} compact />
+                </li>
+              ))}
+              {others.map((employee) => {
                 const status = deriveStatus(employee)
                 const since = employee.lastEventAt || employee.createdAt
                 return (

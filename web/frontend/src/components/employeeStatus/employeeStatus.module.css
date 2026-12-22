@@ -32,6 +32,7 @@
 .working { --c: var(--color-status-working); }
 .waiting { --c: var(--color-status-waiting); }
 .error { --c: var(--color-status-error); }
+.review { --c: var(--color-primary-dark); }
 .idle { --c: var(--color-status-idle); }
 .offline { --c: var(--color-status-offline); }
 

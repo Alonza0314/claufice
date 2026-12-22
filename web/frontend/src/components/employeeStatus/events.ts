@@ -7,6 +7,8 @@ const eventLabels: Record<string, string> = {
   UserPromptSubmit: '收到指示',
   PreToolUse: '使用工具中',
   PostToolUse: '用完工具',
+  PermissionRequest: '等你批准',
+  PermissionDecided: '網頁上已回覆批准',
   Notification: '有事找你',
   Stop: '做完了',
   StopFailure: '出錯了',
