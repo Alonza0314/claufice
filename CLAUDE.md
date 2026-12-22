@@ -20,6 +20,9 @@ claufice (Claude Office): a web office where each employee is a `claude` CLI ses
 | `web/backend/internal/context/` | State and storage (`dbContext`, `DbIf`) |
 | `web/backend/model/` | Request / response structs |
 | `config.yaml` / `docker/config.yaml` | Local / docker config, keep both in sync with `config/config.go` |
+| `README.md` | The project's front page for visitors: what it is, quick start, links to `docs/`. No development details |
+| `docs/` | General documentation for people (usage, configuration, deployment, security, development). Keep it in step with changes |
+| `docs/claude-office/` | The spec and the per-phase design notes Claude works from (`README.md`, `phaseN.md`) |
 
 ## Adding an API
 

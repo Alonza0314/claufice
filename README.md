@@ -1,129 +1,79 @@
 # claufice
 
-![claufice](./assets/claufice.png)
+![Claude Office: every session, a teammate.](./assets/claufice.png)
 
-Claude Office: a web office running on one host. Each employee is a folder under `~/office`, backed by a real `claude` CLI session in tmux, so you can watch their status and talk to them from the browser without opening a terminal.
+**Claude Office** is a web office for the [Claude Code](https://docs.claude.com/en/docs/claude-code) CLI. Each employee is a folder under `~/office` with its own `claude` session running in tmux on your machine. Open the office in a browser to hire teammates, see at a glance who is working and who needs you, and step into anyone's seat to work with them in a live terminal — without opening a terminal yourself.
 
-Go (gin) backend + React (Vite, TypeScript) frontend.
+- **Real sessions, nothing emulated.** Every employee is the `claude` CLI you already use, in its own folder, with its own conversation. No API keys, no Agent SDK: it runs the CLI on the host.
+- **Know who needs you.** Hooks report what each employee is doing. When one asks for permission, asks a question or fails, you get an in-page notice, a desktop notification, a count in the tab title and a bell in the top bar.
+- **Sessions that keep running.** Sessions live in tmux, apart from the web server: closing the page or restarting the backend never interrupts an employee, and employees on duty come back after a reboot.
+- **Manage the team.** Hire, go off duty, restart, interrupt, edit an employee's title and standing instructions (their `CLAUDE.md`), dismiss and rehire — nothing is deleted until you say so.
 
-## Develop Environment
+## How it works
 
-| DevOpts | Version |
-| - | - |
-| OS | Ubuntu 25.04 |
-| go | 1.26.2 |
-| nodejs | v22.23.3 |
-| pnpm | 12.30.1 (through corepack, pinned by `packageManager` in `web/frontend/package.json`) |
+```text
+browser (React, xterm.js)
+   │  REST: the team        WebSocket: one live terminal per seat
+claufice (Go)
+   │  a PTY per open terminal: tmux attach
+tmux server (socket "claufice")
+   │  one session per employee: claude, in ~/office/<folder>
+   └─ claude hooks ──► claufice: what each employee is doing
+```
 
-## Make
+## Requirements
 
-| Type | Command |
-| - | - |
-| Make all | `make` |
-| Backend | `make backend` |
-| Frontend | `make frontend` |
-| Run | `make run` |
-| Check the host | `make doctor` |
-| Install systemd user services | `make install-service` |
-| Tidy | `make tidy` |
-| Lint | `make lint` |
-| Generate frontend openapi | `make openapi` |
-| Docker image | `make docker` |
-| Clean (build + db) | `make clean` |
+- Linux with a systemd user session (for running it as a service)
+- [tmux](https://github.com/tmux/tmux) 3.2 or later
+- The [claude CLI](https://docs.claude.com/en/docs/claude-code), set up and signed in on this machine
+- To build: Go 1.26, Node.js 22 and pnpm (through corepack)
 
-`make` builds the backend binary and the frontend resources under the `build` directory.
-
-## Execute
-
-Setup the configuration file: [config.yaml](./config.yaml)
-
-And run:
+## Quick start
 
 ```bash
+git clone https://github.com/Alonza0314/claufice.git
+cd claufice
+corepack enable pnpm      # once per machine
+
+make                      # builds ./build/claufice and the web frontend
+```
+
+Edit [config.yaml](./config.yaml) before the first run — at least the sign-in and the database path:
+
+```yaml
+backend:
+  username: "admin"            # change
+  password: "0000"             # change
+  port: 8889
+  jwt:
+    secret: "claufice"         # change to a long random string
+  db:
+    path: "/tmp/claufice.db"   # /tmp is wiped on reboot: use a lasting absolute path
+```
+
+Check the machine, then start the office:
+
+```bash
+make doctor               # tmux, claude sign-in, port, linger, security settings
 make run
 ```
 
-## Doctor
+Open `http://localhost:8889`, sign in, and hire your first teammate: give a name, a folder name and how much they may do without asking. The first time, claude asks whether to trust the new folder — answer it in the seat's terminal. Then tell your teammate what their job is.
 
-`claufice doctor -c config.yaml` (or `make doctor`) checks that the host is ready, one line per check, and exits 1 if any check is `[FAIL]`:
+To keep the office running after you log out and across reboots, install it as a systemd user service: see [Deployment](./docs/deployment.md).
 
-- the config loads; `office.root` and `office.dataDir` can be created and written; the built frontend is there
-- tmux is found (`office.tmuxPath`) and is at least 3.2
-- claude is found (`office.claudePath`), its version, and it is logged in (`claude auth status`; only `loggedIn` / `authMethod` are read, no credential is printed)
-- `backend.port` can be bound (`[WARN]` if in use: claufice may already be running)
-- the systemd user manager answers, and linger is on (`loginctl enable-linger $USER`)
-- security: default `admin` / `0000`, a default or short (< 16) `jwt.secret`, and a reminder that the backend listens on every interface
+> **Anyone who can sign in to the office can run commands on this machine** through the employees. claufice listens on every network interface: change the default credentials, and keep the port behind a firewall, an SSH tunnel or Tailscale. See [Security](./docs/security.md).
 
-```text
-[ OK ] tmux 3.6 (/usr/bin/tmux)
-[ OK ] claude 已登入 (authMethod: claude.ai)
-[WARN] linger 沒有開啟：... 執行 loginctl enable-linger alice
-[FAIL] ...
-```
+## Documentation
 
-## Deploy (systemd)
-
-Run claufice as two systemd **user** services, so it starts at boot and the employees' sessions survive a backend restart:
-
-| Unit | Runs |
+| Document | What's in it |
 | - | - |
-| `claufice-tmux.service` | `tmux -L <office.tmuxSocket> -D`: the tmux server holding every employee's claude session |
-| `claufice.service` | `claufice -c <config>` in the install directory, `Wants=` / `After=` the tmux service |
+| [Using the office](./docs/usage.md) | Hiring, the seat, statuses and notifications, managing and dismissing employees |
+| [Configuration](./docs/configuration.md) | Every field of `config.yaml` |
+| [Deployment](./docs/deployment.md) | `claufice doctor`, systemd services, remote access, Docker |
+| [Security](./docs/security.md) | What the office can do on your machine, and how sign-in is protected |
+| [Development](./docs/development.md) | Building, the project layout, adding an API, tests and dependencies |
 
-Both get `Environment=PATH=<your PATH at install time>` (systemd's PATH usually lacks `~/.local/bin`, where claude lives) and `Restart=on-failure`.
+## License
 
-```bash
-make                                                    # build first: the unit points at ./build/claufice
-./build/claufice doctor -c config.yaml                  # fix every [FAIL]
-./build/claufice service install -c config.yaml --dry-run   # only print the unit files
-./build/claufice service install -c config.yaml --enable    # write, daemon-reload, enable --now
-loginctl enable-linger $USER                            # keep running after logout, start at boot
-```
-
-- The unit files go to `$XDG_CONFIG_HOME/systemd/user` (default `~/.config/systemd/user`); install from the repo directory, it becomes the backend's `WorkingDirectory` (`frontendFilePath` is relative). `make install-service` installs without `--enable`.
-- If the `claufice` tmux server is already running (e.g. from `make run`), `--enable` does not enable anything: send the employees off duty or `tmux -L claufice kill-server`, stop the running backend, then `systemctl --user enable --now claufice-tmux.service claufice.service`.
-- Logs: `journalctl --user -u claufice -f`. Restart the backend only: `systemctl --user restart claufice` (the sessions stay).
-- `claufice service uninstall` stops and disables both services (**this ends every employee's session**; their folders stay), removes the unit files and reloads systemd.
-
-## Security
-
-- **Sessions in cookies.** Signing in sets an HttpOnly access-token cookie (15 minutes by default, `jwt.expiresIn`), an HttpOnly refresh-token cookie sent only to `/api/auth/refresh` (`jwt.refreshExpiresIn`, 30 days) and a readable CSRF cookie, all `SameSite=Strict` and `Secure` over HTTPS. No token is ever in a response body or in `localStorage`, so an injected script can't steal one. On a 401 the page renews the session once, then goes back to `/login`. Logout deletes the cookies; the tokens are not stored server-side, so a copied one stays valid until it expires.
-- **CSRF.** Every state-changing `/api` request sends `X-CSRF-Token`: the CSRF cookie's value, bound to the account (any value before sign-in).
-- **No CORS.** The backend sends no `Access-Control-Allow-*` headers, so only pages from its own origin can call the API.
-- **Security headers** on every response: a strict `Content-Security-Policy` (everything from the site itself), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and HSTS over HTTPS only.
-- **Sign-in rate limits** (`rateLimit` in the config): every attempt per client IP and failed attempts per username, answering 429 with `Retry-After`.
-- **Behind a reverse proxy**, list it in `trustedProxies` (IPs or CIDRs): only then are `X-Forwarded-For` (the client IP for the rate limits) and `X-Forwarded-Proto` (HSTS, `Secure` cookies) believed.
-
-## Develop Steps
-
-`web/openapi.yaml` is the single source of truth for the API.
-
-1. Add or change the paths and schemas in `web/openapi.yaml`.
-2. Run `make openapi` to regenerate the typescript client in `web/frontend/src/api` (never edit it by hand).
-3. Implement the routes in the backend (`web/backend/internal/api_xxx.go` + `processor`).
-4. Call them from the frontend through `api` in `web/frontend/src/apiClient.ts`.
-5. Go to make!
-
-For frontend development with hot reload, run the backend (`make backend && make run`) and then `pnpm dev` in `web/frontend`: Vite proxies `/api` to `http://localhost:8888`, or to `VITE_DEV_API_TARGET` if set.
-
-## Frontend dependencies
-
-The frontend uses pnpm through corepack, at the version pinned by `packageManager` in `web/frontend/package.json` (corepack checks its checksum). Once per machine: `corepack enable pnpm`.
-
-| Task | Command (in `web/frontend`) |
-| - | - |
-| Install exactly what is locked | `pnpm install --frozen-lockfile` (what `make`, the Dockerfile and CI run) |
-| Add / upgrade a dependency | `pnpm add <name>@<version>` (`-D` for build tools), then commit `package.json` and `pnpm-lock.yaml` together |
-| Why is a package here | `pnpm why <name>` |
-
-Settings in `web/frontend/pnpm-workspace.yaml` make a poisoned package harder to pull in:
-
-- **Locked.** Installs use `--frozen-lockfile`: exactly the versions and checksums in `pnpm-lock.yaml`.
-- **No new releases for a day.** `minimumReleaseAge: 1440`: a version published less than 24 hours ago is not installed. Set explicitly, so it is strict.
-- **No dependency scripts.** Install scripts (`postinstall`, ...) run only for packages set to `true` under `allowBuilds`; each one is decided there (esbuild's is off: it does not need it).
-- **No exotic sub-dependencies.** `blockExoticSubdeps: true`: no git or tarball URL dependencies.
-- **Strict layout.** Code can only import what `package.json` declares.
-
-`.dockerignore` keeps local `node_modules` and builds out of the image build.
-
-See [CLAUDE.md](./CLAUDE.md) for the project conventions.
+[Apache License 2.0](./LICENSE)
