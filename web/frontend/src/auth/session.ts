@@ -1,11 +1,11 @@
 // The session lives in cookies the backend sets when signing in (see
 // web/backend/internal/session.go):
-//   - system_session / system_refresh: the JWTs, HttpOnly, so this code (or
+//   - claufice_session / claufice_refresh: the JWTs, HttpOnly, so this code (or
 //     an injected script) can never read them; the browser sends them.
-//   - system_csrf: the CSRF token, readable here. Every state-changing
+//   - claufice_csrf: the CSRF token, readable here. Every state-changing
 //     request sends it back in the X-CSRF-Token header (apiClient).
 // Rename them together with the backend's cookie names.
-const csrfCookieName = 'system_csrf'
+const csrfCookieName = 'claufice_csrf'
 
 // before sign-in the backend takes any non-empty X-CSRF-Token value
 const anonymousCsrf = 'anonymous'

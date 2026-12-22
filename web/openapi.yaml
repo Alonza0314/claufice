@@ -6,15 +6,15 @@ info:
     `make openapi` to regenerate web/frontend/src/api.
 
     Sessions live in cookies. Signing in (login, refresh) sets three, all
-    `SameSite=Strict` and `Secure` over HTTPS: `system_session` (the access
-    token, a short-lived JWT, `HttpOnly`, `Path=/`), `system_refresh` (the
-    refresh token, `HttpOnly`, `Path=/api/auth`) and `system_csrf` (a CSRF
+    `SameSite=Strict` and `Secure` over HTTPS: `claufice_session` (the access
+    token, a short-lived JWT, `HttpOnly`, `Path=/`), `claufice_refresh` (the
+    refresh token, `HttpOnly`, `Path=/api/auth`) and `claufice_csrf` (a CSRF
     token the page can read, `Path=/`). No token is ever in a response body
     and no `Authorization` header is read. When the access token expires
     (401), the page calls `POST /api/auth/refresh` once for a new set.
 
     Every POST / PUT / PATCH / DELETE under `/api` must send the
-    `X-CSRF-Token` header: signed in, the `system_csrf` cookie's value;
+    `X-CSRF-Token` header: signed in, the `claufice_csrf` cookie's value;
     before sign-in, any non-empty value. A missing or wrong one answers 403.
     The backend sends no CORS headers: only pages from its own origin can
     call it.
@@ -143,6 +143,201 @@ paths:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
 
+  /api/employees:
+    get:
+      summary: List employees
+      description: Every employee, oldest first. `running` is asked from tmux on each call.
+      operationId: listEmployees
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Hire an employee
+      description: |
+        Creates the folder `<office.root>/<folder>` and the employee, then
+        starts their claude session in tmux. The first start of a new folder
+        asks whether to trust it: the user answers in the web terminal.
+      operationId: createEmployee
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmployeeRequest'
+      responses:
+        '201':
+          description: Created and started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The folder or the employee already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    get:
+      summary: One employee
+      operationId: getEmployee
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/employees/{id}/start:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Start work
+      description: |
+        Runs claude in the employee's tmux session: `--session-id` the first
+        time, `--resume` with the current session ID afterwards.
+      operationId: startEmployee
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/messages:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Say something to the employee
+      description: |
+        Pastes the text into claude's input box (bracketed paste, so several
+        lines stay one message) and presses Enter. The reply shows up on the
+        chat WebSocket (`GET /api/employees/{id}/chat`).
+      operationId: sendMessage
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '202':
+          description: Sent to the session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Not running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/terminal:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    get:
+      summary: Web terminal (WebSocket)
+      description: |
+        Upgrades to a WebSocket attached to the employee's tmux session
+        (see docs/claude-office/phase1.md). Server to browser: binary frames,
+        raw terminal output. Browser to server: text frames,
+        `{"type":"input","data":"..."}` or `{"type":"resize","cols":N,"rows":N}`.
+        The Origin must be this site. Not for the generated client.
+      operationId: terminalSocket
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '101':
+          description: Switching Protocols
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Not running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+
+  /api/employees/{id}/chat:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    get:
+      summary: Chat feed (WebSocket)
+      description: |
+        Upgrades to a WebSocket that streams the conversation parsed from the
+        transcript JSONL: `{"type":"snapshot","messages":[...]}` first, then
+        `append`, `reset` and `status` messages (see
+        docs/claude-office/phase1.md; ChatMessage is the message shape).
+        The Origin must be this site. Not for the generated client.
+      operationId: chatSocket
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '101':
+          description: Switching Protocols
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   # add `security: [ { cookieAuth: [] } ]` to any path served behind the
   # backend's auth middleware
@@ -150,7 +345,47 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: system_session
+      name: claufice_session
+  parameters:
+    EmployeeId:
+      name: id
+      in: path
+      required: true
+      description: The employee's folder name
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9-]{0,39}$'
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+    Unauthorized:
+      description: Not signed in, or the session expired
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+    Forbidden:
+      description: Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+    NotFound:
+      description: No such employee
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+    InternalError:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
   schemas:
     LoginRequest:
       type: object
@@ -186,3 +421,83 @@ components:
       properties:
         message:
           type: string
+    PermissionMode:
+      type: string
+      description: manual = ask every time, acceptEdits = edit files without asking, plan = plan only
+      enum: [manual, acceptEdits, plan]
+    Employee:
+      type: object
+      required: [id, name, permissionMode, sessionId, lastEvent, running, createdAt]
+      properties:
+        id:
+          type: string
+          description: The folder name under office.root, also the tmux session name
+        name:
+          type: string
+        permissionMode:
+          $ref: '#/components/schemas/PermissionMode'
+        sessionId:
+          type: string
+          description: The current claude session ID; empty before the first start
+        lastEvent:
+          type: string
+          description: The last hook event (SessionStart, Stop, ...); empty if none yet
+        lastEventAt:
+          type: string
+          format: date-time
+        running:
+          type: boolean
+          description: Whether the tmux session exists right now
+        createdAt:
+          type: string
+          format: date-time
+    EmployeeList:
+      type: object
+      required: [employees]
+      properties:
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
+    CreateEmployeeRequest:
+      type: object
+      required: [name, folder, permissionMode]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        folder:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9-]{0,39}$'
+        permissionMode:
+          $ref: '#/components/schemas/PermissionMode'
+    SendMessageRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+    ChatMessage:
+      type: object
+      description: One bubble of the chat feed (sent on the chat WebSocket)
+      required: [id, role, kind, text, timestamp]
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant, tool]
+        kind:
+          type: string
+          enum: [text, tool_use, tool_result]
+        text:
+          type: string
+        toolName:
+          type: string
+        isError:
+          type: boolean
+        timestamp:
+          type: string
+          format: date-time
