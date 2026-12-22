@@ -48,8 +48,8 @@ export default function Sidebar() {
   return (
     <aside className={styles.sidebar}>
       <div>
-        <p className={styles.badge}>Framework</p>
-        <h1 className={styles.brand}>Starter Console</h1>
+        <p className={styles.badge}>Claufice</p>
+        <h1 className={styles.brand}>Claude Office</h1>
 
         {navGroups.map((group, index) => (
           <div key={group.title ?? index}>

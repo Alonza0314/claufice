@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Full-stack web app: Go (gin) backend + React (Vite, TypeScript) frontend. The backend serves both the API under `/api` and the built frontend, so they share one origin.
+claufice (Claude Office): a web office where each employee is a `claude` CLI session in tmux, working in `~/office/<folder>`. Go (gin) backend + React (Vite, TypeScript) frontend. The backend serves both the API under `/api` and the built frontend, so they share one origin.
 
 ## Layout
 

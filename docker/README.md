@@ -4,7 +4,7 @@
 
 1. Check the config
 
-    Modify system settings at `./docker/config.yaml`, e.g. the default login credential:
+    Modify the settings at `./docker/config.yaml`, e.g. the default login credential:
 
     ```yaml
     username: "admin"
@@ -20,7 +20,7 @@
     docker compose up -d
     ```
 
-    The default db is stored at `/var/lib/system/db`, mounted in the compose file.
+    The default db is stored at `/var/lib/claufice/db`, mounted in the compose file.
 
 3. Down the compose
 

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: full-stack-framework API
+  title: claufice API
   description: |
     The source of truth for the backend API. Edit this file, then run
     `make openapi` to regenerate web/frontend/src/api.
