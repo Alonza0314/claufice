@@ -26,17 +26,10 @@ tmux server (socket "claufice")
 - Linux
 - [tmux](https://github.com/tmux/tmux) 3.2 or later
 - The [claude CLI](https://docs.claude.com/en/docs/claude-code), set up and signed in on this machine
-- To build: Go 1.26, Node.js 22 and pnpm (through corepack)
 
 ## Quick start
 
-```bash
-git clone https://github.com/Alonza0314/claufice.git
-cd claufice
-corepack enable pnpm      # once per machine
-
-make                      # builds ./build/claufice and the web frontend
-```
+A `.deb` package and a setup script are on the way. Until then, build and run claufice from source: see [Development](./docs/development.md#build-and-run-from-source).
 
 Edit [config.yaml](./config.yaml) before the first run — at least the sign-in and the database path:
 
@@ -51,15 +44,7 @@ backend:
     path: "/tmp/claufice.db"   # /tmp is wiped on reboot: use a lasting absolute path
 ```
 
-Then start the office:
-
-```bash
-make run
-```
-
-Open `http://localhost:8889`, sign in, and hire your first teammate: give a name, a folder name and how much they may do without asking. The first time, claude asks whether to trust the new folder — answer it in the seat's terminal. Then tell your teammate what their job is.
-
-A setup script that installs claufice as a service, so it keeps running after you log out and across reboots, is on the way: see [Deployment](./docs/deployment.md).
+Start the office, then open `http://localhost:8889`, sign in, and hire your first teammate: give a name, a folder name and how much they may do without asking. The first time, claude asks whether to trust the new folder — answer it in the seat's terminal. Then tell your teammate what their job is.
 
 > **Anyone who can sign in to the office can run commands on this machine** through the employees. claufice listens on every network interface: change the default credentials, and keep the port behind a firewall, an SSH tunnel or Tailscale. See [Security](./docs/security.md).
 

@@ -15,6 +15,19 @@ Go (gin) backend and React (Vite, TypeScript) frontend. The backend serves both 
 
 Once per machine: `corepack enable pnpm`.
 
+## Build and run from source
+
+```bash
+git clone https://github.com/Alonza0314/claufice.git
+cd claufice
+corepack enable pnpm      # once per machine
+
+make                      # builds ./build/claufice and the web frontend into build/
+make run                  # ./build/claufice -c config.yaml
+```
+
+Edit [config.yaml](../config.yaml) before the first run: the sign-in, `jwt.secret` and a lasting `db.path` (see [Configuration](./configuration.md)). Then open `http://localhost:<backend.port>` (8889 in `config.yaml`).
+
 ## Make
 
 | Task | Command |
