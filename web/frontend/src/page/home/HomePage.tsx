@@ -4,7 +4,6 @@ import { api } from '../../apiClient'
 import styles from './home-page.module.css'
 
 export default function HomePage() {
-  // an example call behind the session: GET /api/me
   const [username, setUsername] = useState('')
   useEffect(() => {
     let cancelled = false
@@ -26,21 +25,10 @@ export default function HomePage() {
 
       <main className={styles.content}>
         <header className={styles.header}>
-          <h2>Home</h2>
-          <p>A clean framework canvas ready for your features.</p>
+          <h2>Office</h2>
+          <p>Your employees will show up here.</p>
           {username && <p>Signed in as {username}</p>}
         </header>
-
-        <section className={styles.cardGrid}>
-          <article className={styles.card}>
-            <h3>Widget Area</h3>
-            <p>Place dashboard cards, tables, or charts here.</p>
-          </article>
-          <article className={styles.card}>
-            <h3>Feature Area</h3>
-            <p>Use this section as a starting point for module pages.</p>
-          </article>
-        </section>
       </main>
     </div>
   )

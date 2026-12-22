@@ -10,7 +10,7 @@
 #     branches: [ main ]
 
 # env:
-#   IMAGE_NAME: alonza0314/full-stack-framework
+#   IMAGE_NAME: alonza0314/claufice
 
 # jobs:
 #   build:
@@ -26,8 +26,8 @@
 #       - name: Test Docker image
 #         run: |
 #           docker images
-#           docker run --rm ${{ env.IMAGE_NAME }}:test ls /system/system
-#           docker run --rm ${{ env.IMAGE_NAME }}:test ls /system/frontend
+#           docker run --rm ${{ env.IMAGE_NAME }}:test ls /claufice/claufice
+#           docker run --rm ${{ env.IMAGE_NAME }}:test ls /claufice/frontend
 
 #   version-release:
 #     name: Release Version Image

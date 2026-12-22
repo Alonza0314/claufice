@@ -42,9 +42,9 @@ export default function LoginPage() {
 
       <main className={styles.card}>
         <div className={styles.headerBlock}>
-          <p className={styles.kicker}>System Access</p>
+          <p className={styles.kicker}>Claufice</p>
           <h1 className={styles.title}>Welcome back</h1>
-          <p className={styles.subtitle}>Sign in to continue to your control panel.</p>
+          <p className={styles.subtitle}>Sign in to continue to the office.</p>
         </div>
 
         <form className={styles.form} onSubmit={handleSubmit}>
