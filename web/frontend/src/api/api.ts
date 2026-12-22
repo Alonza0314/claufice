@@ -23,34 +23,6 @@ import type { RequestArgs } from './base';
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, BaseAPI, RequiredError, operationServerMap } from './base';
 
-/**
- * One bubble of the chat feed (sent on the chat WebSocket)
- */
-export interface ChatMessage {
-    'id': string;
-    'role': ChatMessageRoleEnum;
-    'kind': ChatMessageKindEnum;
-    'text': string;
-    'toolName'?: string;
-    'isError'?: boolean;
-    'timestamp': string;
-}
-
-export const ChatMessageRoleEnum = {
-    User: 'user',
-    Assistant: 'assistant',
-    Tool: 'tool',
-} as const;
-
-export type ChatMessageRoleEnum = typeof ChatMessageRoleEnum[keyof typeof ChatMessageRoleEnum];
-export const ChatMessageKindEnum = {
-    Text: 'text',
-    ToolUse: 'tool_use',
-    ToolResult: 'tool_result',
-} as const;
-
-export type ChatMessageKindEnum = typeof ChatMessageKindEnum[keyof typeof ChatMessageKindEnum];
-
 export interface CreateEmployeeRequest {
     'name': string;
     'folder': string;
@@ -73,6 +45,14 @@ export interface Employee {
      * The last hook event (SessionStart, Stop, ...); empty if none yet
      */
     'lastEvent': string;
+    /**
+     * More about the last event: the notification_type of a Notification (permission_prompt, idle_prompt, elicitation_dialog, ...), the tool_name of PreToolUse / PostToolUse; empty otherwise 
+     */
+    'lastEventDetail': string;
+    /**
+     * The message of the last Notification (e.g. \"Claude needs your permission to use Bash\"); empty otherwise
+     */
+    'lastEventMessage': string;
     'lastEventAt'?: string;
     /**
      * Whether the tmux session exists right now
@@ -115,51 +95,12 @@ export const PermissionMode = {
 export type PermissionMode = typeof PermissionMode[keyof typeof PermissionMode];
 
 
-export interface SendMessageRequest {
-    'text': string;
-}
 
 /**
  * DefaultApi - axios parameter creator
  */
 export const DefaultApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
-        /**
-         * Upgrades to a WebSocket that streams the conversation parsed from the transcript JSONL: `{\"type\":\"snapshot\",\"messages\":[...]}` first, then `append`, `reset` and `status` messages (see docs/claude-office/phase1.md; ChatMessage is the message shape). The Origin must be this site. Not for the generated client. 
-         * @summary Chat feed (WebSocket)
-         * @param {string} id The employee\&#39;s folder name
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        chatSocket: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'id' is not null or undefined
-            assertParamExists('chatSocket', 'id', id)
-            const localVarPath = `/api/employees/{id}/chat`
-                .replace('{id}', encodeURIComponent(String(id)));
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-
-            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
-            const localVarHeaderParameter = {} as any;
-            const localVarQueryParameter = {} as any;
-
-            // authentication cookieAuth required
-
-            localVarHeaderParameter['Accept'] = 'application/json';
-
-            setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-
-            return {
-                url: toPathString(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
         /**
          * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
          * @summary Hire an employee
@@ -393,47 +334,6 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
-         * Pastes the text into claude\'s input box (bracketed paste, so several lines stay one message) and presses Enter. The reply shows up on the chat WebSocket (`GET /api/employees/{id}/chat`). 
-         * @summary Say something to the employee
-         * @param {string} id The employee\&#39;s folder name
-         * @param {SendMessageRequest} sendMessageRequest 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        sendMessage: async (id: string, sendMessageRequest: SendMessageRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
-            // verify required parameter 'id' is not null or undefined
-            assertParamExists('sendMessage', 'id', id)
-            // verify required parameter 'sendMessageRequest' is not null or undefined
-            assertParamExists('sendMessage', 'sendMessageRequest', sendMessageRequest)
-            const localVarPath = `/api/employees/{id}/messages`
-                .replace('{id}', encodeURIComponent(String(id)));
-            // use dummy base URL string because the URL constructor only accepts absolute URLs.
-            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
-            let baseOptions;
-            if (configuration) {
-                baseOptions = configuration.baseOptions;
-            }
-
-            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
-            const localVarHeaderParameter = {} as any;
-            const localVarQueryParameter = {} as any;
-
-            // authentication cookieAuth required
-
-            localVarHeaderParameter['Content-Type'] = 'application/json';
-            localVarHeaderParameter['Accept'] = 'application/json';
-
-            setSearchParams(localVarUrlObj, localVarQueryParameter);
-            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
-            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
-            localVarRequestOptions.data = serializeDataIfNeeded(sendMessageRequest, localVarRequestOptions, configuration)
-
-            return {
-                url: toPathString(localVarUrlObj),
-                options: localVarRequestOptions,
-            };
-        },
-        /**
          * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
          * @summary Start work
          * @param {string} id The employee\&#39;s folder name
@@ -514,19 +414,6 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
 export const DefaultApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = DefaultApiAxiosParamCreator(configuration)
     return {
-        /**
-         * Upgrades to a WebSocket that streams the conversation parsed from the transcript JSONL: `{\"type\":\"snapshot\",\"messages\":[...]}` first, then `append`, `reset` and `status` messages (see docs/claude-office/phase1.md; ChatMessage is the message shape). The Origin must be this site. Not for the generated client. 
-         * @summary Chat feed (WebSocket)
-         * @param {string} id The employee\&#39;s folder name
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async chatSocket(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.chatSocket(id, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['DefaultApi.chatSocket']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
-        },
         /**
          * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
          * @summary Hire an employee
@@ -615,20 +502,6 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Pastes the text into claude\'s input box (bracketed paste, so several lines stay one message) and presses Enter. The reply shows up on the chat WebSocket (`GET /api/employees/{id}/chat`). 
-         * @summary Say something to the employee
-         * @param {string} id The employee\&#39;s folder name
-         * @param {SendMessageRequest} sendMessageRequest 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        async sendMessage(id: string, sendMessageRequest: SendMessageRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MessageResponse>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.sendMessage(id, sendMessageRequest, options);
-            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
-            const localVarOperationServerBasePath = operationServerMap['DefaultApi.sendMessage']?.[localVarOperationServerIndex]?.url;
-            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
-        },
-        /**
          * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
          * @summary Start work
          * @param {string} id The employee\&#39;s folder name
@@ -663,16 +536,6 @@ export const DefaultApiFp = function(configuration?: Configuration) {
 export const DefaultApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
     const localVarFp = DefaultApiFp(configuration)
     return {
-        /**
-         * Upgrades to a WebSocket that streams the conversation parsed from the transcript JSONL: `{\"type\":\"snapshot\",\"messages\":[...]}` first, then `append`, `reset` and `status` messages (see docs/claude-office/phase1.md; ChatMessage is the message shape). The Origin must be this site. Not for the generated client. 
-         * @summary Chat feed (WebSocket)
-         * @param {string} id The employee\&#39;s folder name
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        chatSocket(id: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
-            return localVarFp.chatSocket(id, options).then((request) => request(axios, basePath));
-        },
         /**
          * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
          * @summary Hire an employee
@@ -740,17 +603,6 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.refreshSession(options).then((request) => request(axios, basePath));
         },
         /**
-         * Pastes the text into claude\'s input box (bracketed paste, so several lines stay one message) and presses Enter. The reply shows up on the chat WebSocket (`GET /api/employees/{id}/chat`). 
-         * @summary Say something to the employee
-         * @param {string} id The employee\&#39;s folder name
-         * @param {SendMessageRequest} sendMessageRequest 
-         * @param {*} [options] Override http request option.
-         * @throws {RequiredError}
-         */
-        sendMessage(id: string, sendMessageRequest: SendMessageRequest, options?: RawAxiosRequestConfig): AxiosPromise<MessageResponse> {
-            return localVarFp.sendMessage(id, sendMessageRequest, options).then((request) => request(axios, basePath));
-        },
-        /**
          * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
          * @summary Start work
          * @param {string} id The employee\&#39;s folder name
@@ -777,17 +629,6 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
  * DefaultApi - object-oriented interface
  */
 export class DefaultApi extends BaseAPI {
-    /**
-     * Upgrades to a WebSocket that streams the conversation parsed from the transcript JSONL: `{\"type\":\"snapshot\",\"messages\":[...]}` first, then `append`, `reset` and `status` messages (see docs/claude-office/phase1.md; ChatMessage is the message shape). The Origin must be this site. Not for the generated client. 
-     * @summary Chat feed (WebSocket)
-     * @param {string} id The employee\&#39;s folder name
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    public chatSocket(id: string, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).chatSocket(id, options).then((request) => request(this.axios, this.basePath));
-    }
-
     /**
      * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
      * @summary Hire an employee
@@ -859,18 +700,6 @@ export class DefaultApi extends BaseAPI {
      */
     public refreshSession(options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).refreshSession(options).then((request) => request(this.axios, this.basePath));
-    }
-
-    /**
-     * Pastes the text into claude\'s input box (bracketed paste, so several lines stay one message) and presses Enter. The reply shows up on the chat WebSocket (`GET /api/employees/{id}/chat`). 
-     * @summary Say something to the employee
-     * @param {string} id The employee\&#39;s folder name
-     * @param {SendMessageRequest} sendMessageRequest 
-     * @param {*} [options] Override http request option.
-     * @throws {RequiredError}
-     */
-    public sendMessage(id: string, sendMessageRequest: SendMessageRequest, options?: RawAxiosRequestConfig) {
-        return DefaultApiFp(this.configuration).sendMessage(id, sendMessageRequest, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

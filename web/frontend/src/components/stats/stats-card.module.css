@@ -1,26 +1,32 @@
 .card {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+  padding: 1.25rem 1.4rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
 }
 
 .title {
-  color: #64748b;
-  font-size: 0.875rem;
-  font-weight: 500;
   margin-bottom: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .value {
-  color: #1e293b;
+  margin-bottom: 0.4rem;
+  font-family: var(--font-mono);
   font-size: 2rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
-  margin-bottom: 0.5rem;
+  color: var(--color-text-primary);
 }
-  
+
 .description {
-  color: #64748b;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
 }

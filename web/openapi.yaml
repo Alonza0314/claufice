@@ -245,47 +245,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/employees/{id}/messages:
-    parameters:
-      - $ref: '#/components/parameters/EmployeeId'
-    post:
-      summary: Say something to the employee
-      description: |
-        Pastes the text into claude's input box (bracketed paste, so several
-        lines stay one message) and presses Enter. The reply shows up on the
-        chat WebSocket (`GET /api/employees/{id}/chat`).
-      operationId: sendMessage
-      security: [ { cookieAuth: [] } ]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SendMessageRequest'
-      responses:
-        '202':
-          description: Sent to the session
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          description: Not running
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MessageResponse'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
   /api/employees/{id}/terminal:
     parameters:
       - $ref: '#/components/parameters/EmployeeId'
@@ -314,29 +273,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
-
-  /api/employees/{id}/chat:
-    parameters:
-      - $ref: '#/components/parameters/EmployeeId'
-    get:
-      summary: Chat feed (WebSocket)
-      description: |
-        Upgrades to a WebSocket that streams the conversation parsed from the
-        transcript JSONL: `{"type":"snapshot","messages":[...]}` first, then
-        `append`, `reset` and `status` messages (see
-        docs/claude-office/phase1.md; ChatMessage is the message shape).
-        The Origin must be this site. Not for the generated client.
-      operationId: chatSocket
-      security: [ { cookieAuth: [] } ]
-      responses:
-        '101':
-          description: Switching Protocols
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
 
 components:
   # add `security: [ { cookieAuth: [] } ]` to any path served behind the
@@ -427,7 +363,7 @@ components:
       enum: [manual, acceptEdits, plan]
     Employee:
       type: object
-      required: [id, name, permissionMode, sessionId, lastEvent, running, createdAt]
+      required: [id, name, permissionMode, sessionId, lastEvent, lastEventDetail, lastEventMessage, running, createdAt]
       properties:
         id:
           type: string
@@ -442,6 +378,15 @@ components:
         lastEvent:
           type: string
           description: The last hook event (SessionStart, Stop, ...); empty if none yet
+        lastEventDetail:
+          type: string
+          description: |
+            More about the last event: the notification_type of a
+            Notification (permission_prompt, idle_prompt, elicitation_dialog,
+            ...), the tool_name of PreToolUse / PostToolUse; empty otherwise
+        lastEventMessage:
+          type: string
+          description: The message of the last Notification (e.g. "Claude needs your permission to use Bash"); empty otherwise
         lastEventAt:
           type: string
           format: date-time
@@ -472,32 +417,3 @@ components:
           pattern: '^[a-z0-9][a-z0-9-]{0,39}$'
         permissionMode:
           $ref: '#/components/schemas/PermissionMode'
-    SendMessageRequest:
-      type: object
-      required: [text]
-      properties:
-        text:
-          type: string
-          minLength: 1
-    ChatMessage:
-      type: object
-      description: One bubble of the chat feed (sent on the chat WebSocket)
-      required: [id, role, kind, text, timestamp]
-      properties:
-        id:
-          type: string
-        role:
-          type: string
-          enum: [user, assistant, tool]
-        kind:
-          type: string
-          enum: [text, tool_use, tool_result]
-        text:
-          type: string
-        toolName:
-          type: string
-        isError:
-          type: boolean
-        timestamp:
-          type: string
-          format: date-time

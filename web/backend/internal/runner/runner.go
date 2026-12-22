@@ -32,9 +32,6 @@ type Runner interface {
 	// Attach opens a terminal on the session; closing it ends only this
 	// attachment, never the session
 	Attach(id string, cols, rows uint16) (Attachment, error)
-	// Paste puts text in the session's input (bracketed paste) without
-	// pressing Enter
-	Paste(id string, text string) error
 	// SendKeys presses keys in the session, e.g. "Enter", "Escape"
 	SendKeys(id string, keys ...string) error
 }

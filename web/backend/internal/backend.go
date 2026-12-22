@@ -7,12 +7,14 @@ import (
 	"backend/internal/processor"
 	"backend/internal/runner"
 	"backend/logger"
+	"backend/model"
 	"context"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	loggergo "github.com/Alonza0314/logger-go/v2"
@@ -136,6 +138,11 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 
 func (b *backend) returnPages() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		// an unknown API path is a 404, not the frontend's index.html
+		if isAPIPath(c.Request.URL.Path) {
+			abortWithError(c, &model.ErrorDetail{HttpStatus: http.StatusNotFound, Detail: "Not found"})
+			return
+		}
 		method := c.Request.Method
 		if method == http.MethodGet {
 
@@ -150,6 +157,16 @@ func (b *backend) returnPages() gin.HandlerFunc {
 			c.Next()
 		}
 	}
+}
+
+// isAPIPath reports whether path is under /api or /internal.
+func isAPIPath(path string) bool {
+	for _, prefix := range []string{constant.API_PREFIX, constant.INTERNAL_PREFIX} {
+		if path == prefix || strings.HasPrefix(path, prefix+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 func (b *backend) Start() {

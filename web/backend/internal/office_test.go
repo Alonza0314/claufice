@@ -97,7 +97,7 @@ func TestHookSettingsAndToken(t *testing.T) {
 	if err := json.Unmarshal(data, &settings); err != nil {
 		t.Fatal(err)
 	}
-	for _, ev := range []string{"SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "Notification", "Stop", "StopFailure"} {
+	for _, ev := range []string{"SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "StopFailure"} {
 		m := settings.Hooks[ev]
 		if len(m) != 1 || len(m[0].Hooks) != 1 || m[0].Hooks[0].Timeout != 5 ||
 			!strings.Contains(m[0].Hooks[0].Command, "http://127.0.0.1:18999/internal/hooks") ||
@@ -105,8 +105,10 @@ func TestHookSettingsAndToken(t *testing.T) {
 			t.Fatalf("%s: %+v", ev, m)
 		}
 	}
-	if settings.Hooks["PreToolUse"][0].Matcher != "*" {
-		t.Fatal("PreToolUse matcher is not *")
+	for _, ev := range []string{"PreToolUse", "PostToolUse"} {
+		if settings.Hooks[ev][0].Matcher != "*" {
+			t.Fatalf("%s matcher is not *", ev)
+		}
 	}
 
 	// the token survives a restart
@@ -179,7 +181,7 @@ func TestHooksEndpoint(t *testing.T) {
 	}
 
 	// a transcript path outside ~/.claude/projects is ignored: the hook token
-	// is visible inside the session, so it must not point the chat at any file
+	// is visible inside the session, so it must not point the backend at any file
 	for _, bad := range []string{"/etc/passwd", filepath.Join(home, ".claude", "projects", "..", "x.jsonl"), filepath.Join(home, ".ssh", "id.jsonl")} {
 		body := `{"hook_event_name":"SessionStart","session_id":"new-session","transcript_path":"` + bad + `"}`
 		if code := hook(token, "alice", body); code != http.StatusNoContent {
@@ -199,13 +201,51 @@ func TestHooksEndpoint(t *testing.T) {
 		t.Fatalf("after SessionEnd clear: %+v", e)
 	}
 
-	// the transcript path never reaches the browser
+	// the transcript path never reaches the browser; detail and message are
+	// always there, "" when empty
 	cl := newClient(t, b)
 	cl.login("admin", "0000")
 	w := cl.do(http.MethodGet, "/api/employees/alice", "", "-")
-	if w.Code != http.StatusOK || strings.Contains(w.Body.String(), "/x/new-session.jsonl") || !strings.Contains(w.Body.String(), `"lastEvent":"SessionEnd"`) {
+	if w.Code != http.StatusOK || strings.Contains(w.Body.String(), "new-session.jsonl") || !strings.Contains(w.Body.String(), `"lastEvent":"SessionEnd"`) ||
+		!strings.Contains(w.Body.String(), `"lastEventDetail":""`) || !strings.Contains(w.Body.String(), `"lastEventMessage":""`) {
 		t.Fatalf("get: %d %s", w.Code, w.Body)
 	}
+
+	// what the employee needs: a Notification keeps its type and message
+	// (trimmed, at most 300 runes then "…")
+	expect := func(event, detail, message string) {
+		t.Helper()
+		e, _ := b.Processor.Db().GetEmployee("alice")
+		if e.LastEvent != event || e.LastEventDetail != detail || e.LastEventMessage != message {
+			t.Fatalf("after %s: event %q detail %q message %q", event, e.LastEvent, e.LastEventDetail, e.LastEventMessage)
+		}
+	}
+	if code := hook(token, "alice", `{"hook_event_name":"Notification","notification_type":"permission_prompt","message":"  Claude needs your permission to use Bash \n"}`); code != http.StatusNoContent {
+		t.Fatalf("Notification: %d", code)
+	}
+	expect("Notification", "permission_prompt", "Claude needs your permission to use Bash")
+	w = cl.do(http.MethodGet, "/api/employees", "", "-")
+	if !strings.Contains(w.Body.String(), `"lastEventDetail":"permission_prompt","lastEventMessage":"Claude needs your permission to use Bash"`) {
+		t.Fatalf("list: %s", w.Body)
+	}
+	long, _ := json.Marshal(model.HookPayload{HookEventName: "Notification", NotificationType: "idle_prompt", Message: strings.Repeat("é", 301)})
+	if code := hook(token, "alice", string(long)); code != http.StatusNoContent {
+		t.Fatalf("Notification: %d", code)
+	}
+	expect("Notification", "idle_prompt", strings.Repeat("é", 300)+"…")
+	exact, _ := json.Marshal(model.HookPayload{HookEventName: "Notification", NotificationType: "idle_prompt", Message: strings.Repeat("é", 300)})
+	_ = hook(token, "alice", string(exact))
+	expect("Notification", "idle_prompt", strings.Repeat("é", 300))
+
+	// tool events keep the tool name; any other event clears both
+	_ = hook(token, "alice", `{"hook_event_name":"PreToolUse","tool_name":"Bash","message":"ignored"}`)
+	expect("PreToolUse", "Bash", "")
+	_ = hook(token, "alice", `{"hook_event_name":"Notification","notification_type":"permission_prompt","message":"approve?"}`)
+	expect("Notification", "permission_prompt", "approve?")
+	_ = hook(token, "alice", `{"hook_event_name":"PostToolUse","tool_name":"Write"}`)
+	expect("PostToolUse", "Write", "")
+	_ = hook(token, "alice", `{"hook_event_name":"Stop","tool_name":"Write","notification_type":"x","message":"y"}`)
+	expect("Stop", "", "")
 }
 
 func TestEmployeeLifecycle(t *testing.T) {
@@ -288,35 +328,15 @@ func TestEmployeeLifecycle(t *testing.T) {
 		t.Fatalf("get unknown: %d", w.Code)
 	}
 
-	// messages
-	if w := cl.do(http.MethodPost, "/api/employees/bob/messages", `{"text":"   "}`, ""); w.Code != http.StatusBadRequest {
-		t.Fatalf("empty message: %d", w.Code)
-	}
-	big, _ := json.Marshal(model.RequestSendMessage{Text: strings.Repeat("x", 100*1024+1)})
-	if w := cl.do(http.MethodPost, "/api/employees/bob/messages", string(big), ""); w.Code != http.StatusBadRequest {
-		t.Fatalf("too long message: %d", w.Code)
-	}
-	if w := cl.do(http.MethodPost, "/api/employees/bob/messages", `{"text":"hello bob"}`, ""); w.Code != http.StatusAccepted {
-		t.Fatalf("message: %d %s", w.Code, w.Body)
-	}
-	waitUntil(t, "the message", func() bool {
-		data, _ := os.ReadFile(filepath.Join(dir, "out.txt"))
-		return string(data) == "hello bob\n"
-	})
-
 	w = cl.do(http.MethodGet, "/api/employees", "", "-")
 	var list model.ResponseEmployeeList
 	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil || len(list.Employees) != 1 || !list.Employees[0].Running {
 		t.Fatalf("list: %d %s", w.Code, w.Body)
 	}
 
-	// once stopped: no messages, start again (no transcript yet: same
-	// --session-id)
+	// once stopped, start again (no transcript yet: same --session-id)
 	if err := exec.Command("tmux", "-L", office.TmuxSocket, "kill-session", "-t", "=bob").Run(); err != nil {
 		t.Fatal(err)
-	}
-	if w := cl.do(http.MethodPost, "/api/employees/bob/messages", `{"text":"hi"}`, ""); w.Code != http.StatusConflict {
-		t.Fatalf("message while stopped: %d", w.Code)
 	}
 	_ = os.Remove(filepath.Join(dir, "args.txt"))
 	if w := cl.do(http.MethodPost, "/api/employees/bob/start", "", ""); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"running":true`) {
@@ -362,70 +382,35 @@ func wsSetup(t *testing.T, b *backend) (*httptest.Server, http.Header) {
 	return srv, h
 }
 
-func TestWebSocketOrigin(t *testing.T) {
+func TestTerminalWebSocketRefused(t *testing.T) {
 	b := newTestBackend(t, nil)
 	if err := b.Processor.Db().CreateEmployee(&model.Employee{ID: "alice", Name: "Alice", PermissionMode: "manual", CreatedAt: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 	srv, h := wsSetup(t, b)
-	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http") + "/api/employees/alice/chat"
+	base := "ws" + strings.TrimPrefix(srv.URL, "http") + "/api/employees/"
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-
-	h.Set("Origin", "http://evil.example")
-	_, resp, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{HTTPHeader: h})
-	if err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("foreign origin: err %v resp %v", err, resp)
-	}
+	h.Set("Origin", srv.URL)
 
 	// no session: 401 before any upgrade
-	_, resp, err = websocket.Dial(ctx, wsURL, &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {srv.URL}}})
+	_, resp, err := websocket.Dial(ctx, base+"alice/terminal", &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {srv.URL}}})
 	if err == nil || resp == nil || resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("no session: err %v resp %v", err, resp)
 	}
-
-	// the same origin: a snapshot (empty, no session yet), then a status
-	h.Set("Origin", srv.URL)
-	conn, _, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{HTTPHeader: h})
-	if err != nil {
-		t.Fatal(err)
+	// an unknown employee: 404; one not running: 409
+	_, resp, err = websocket.Dial(ctx, base+"nobody/terminal", &websocket.DialOptions{HTTPHeader: h})
+	if err == nil || resp == nil || resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("unknown employee: err %v resp %v", err, resp)
 	}
-	defer func() { _ = conn.CloseNow() }()
-	_, data, err := conn.Read(ctx)
-	if err != nil || strings.TrimSpace(string(data)) != `{"type":"snapshot","messages":[]}` {
-		t.Fatalf("first frame %q %v", data, err)
-	}
-	_, data, err = conn.Read(ctx)
-	if err != nil || strings.TrimSpace(string(data)) != `{"type":"status","running":false,"lastEvent":""}` {
-		t.Fatalf("second frame %q %v", data, err)
-	}
-
-	// a new session (SessionStart): reset, then a new snapshot
-	if _, err := b.Processor.Db().UpdateEmployee("alice", func(e *model.Employee) error {
-		e.SessionID, e.TranscriptPath, e.LastEvent = "s2", filepath.Join(t.TempDir(), "s2.jsonl"), "SessionStart"
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-	var types []string
-	for len(types) < 3 {
-		_, data, err := conn.Read(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var m struct{ Type string }
-		_ = json.Unmarshal(data, &m)
-		types = append(types, m.Type)
-	}
-	if strings.Join(types, ",") != "reset,snapshot,status" {
-		t.Fatalf("after SessionStart: %v", types)
-	}
-
-	// the terminal of an employee not running: 409 before the upgrade
-	termURL := "ws" + strings.TrimPrefix(srv.URL, "http") + "/api/employees/alice/terminal"
-	_, resp, err = websocket.Dial(ctx, termURL, &websocket.DialOptions{HTTPHeader: h})
+	_, resp, err = websocket.Dial(ctx, base+"alice/terminal", &websocket.DialOptions{HTTPHeader: h})
 	if err == nil || resp == nil || resp.StatusCode != http.StatusConflict {
 		t.Fatalf("terminal not running: err %v resp %v", err, resp)
+	}
+	// the chat feed is gone
+	_, resp, err = websocket.Dial(ctx, base+"alice/chat", &websocket.DialOptions{HTTPHeader: h})
+	if err == nil || resp == nil || resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("chat: err %v resp %v", err, resp)
 	}
 }
 
@@ -443,11 +428,18 @@ func TestTerminalWebSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	srv, h := wsSetup(t, b)
-	h.Set("Origin", srv.URL)
 	termURL := "ws" + strings.TrimPrefix(srv.URL, "http") + "/api/employees/alice/terminal"
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
+	// another origin: 403
+	h.Set("Origin", "http://evil.example")
+	_, resp, err := websocket.Dial(ctx, termURL, &websocket.DialOptions{HTTPHeader: h})
+	if err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("foreign origin: err %v resp %v", err, resp)
+	}
+
+	h.Set("Origin", srv.URL)
 	conn, _, err := websocket.Dial(ctx, termURL, &websocket.DialOptions{HTTPHeader: h})
 	if err != nil {
 		t.Fatal(err)

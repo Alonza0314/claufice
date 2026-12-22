@@ -4,7 +4,6 @@ All URIs are relative to *http://localhost*
 
 |Method | HTTP request | Description|
 |------------- | ------------- | -------------|
-|[**chatSocket**](#chatsocket) | **GET** /api/employees/{id}/chat | Chat feed (WebSocket)|
 |[**createEmployee**](#createemployee) | **POST** /api/employees | Hire an employee|
 |[**getEmployee**](#getemployee) | **GET** /api/employees/{id} | One employee|
 |[**getMe**](#getme) | **GET** /api/me | The signed-in account|
@@ -12,63 +11,8 @@ All URIs are relative to *http://localhost*
 |[**login**](#login) | **POST** /api/login | Login|
 |[**logout**](#logout) | **POST** /api/logout | Logout|
 |[**refreshSession**](#refreshsession) | **POST** /api/auth/refresh | Renew the session|
-|[**sendMessage**](#sendmessage) | **POST** /api/employees/{id}/messages | Say something to the employee|
 |[**startEmployee**](#startemployee) | **POST** /api/employees/{id}/start | Start work|
 |[**terminalSocket**](#terminalsocket) | **GET** /api/employees/{id}/terminal | Web terminal (WebSocket)|
-
-# **chatSocket**
-> chatSocket()
-
-Upgrades to a WebSocket that streams the conversation parsed from the transcript JSONL: `{\"type\":\"snapshot\",\"messages\":[...]}` first, then `append`, `reset` and `status` messages (see docs/claude-office/phase1.md; ChatMessage is the message shape). The Origin must be this site. Not for the generated client. 
-
-### Example
-
-```typescript
-import {
-    DefaultApi,
-    Configuration
-} from './api';
-
-const configuration = new Configuration();
-const apiInstance = new DefaultApi(configuration);
-
-let id: string; //The employee\'s folder name (default to undefined)
-
-const { status, data } = await apiInstance.chatSocket(
-    id
-);
-```
-
-### Parameters
-
-|Name | Type | Description  | Notes|
-|------------- | ------------- | ------------- | -------------|
-| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
-
-
-### Return type
-
-void (empty response body)
-
-### Authorization
-
-[cookieAuth](../README.md#cookieAuth)
-
-### HTTP request headers
-
- - **Content-Type**: Not defined
- - **Accept**: application/json
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-|**101** | Switching Protocols |  -  |
-|**401** | Not signed in, or the session expired |  -  |
-|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
-|**404** | No such employee |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **createEmployee**
 > Employee createEmployee(createEmployeeRequest)
@@ -414,67 +358,6 @@ No authorization required
 |**200** | Renewed |  -  |
 |**401** | No, an invalid or an expired refresh token (the cookies are deleted) |  -  |
 |**403** | Missing or wrong X-CSRF-Token |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-# **sendMessage**
-> MessageResponse sendMessage(sendMessageRequest)
-
-Pastes the text into claude\'s input box (bracketed paste, so several lines stay one message) and presses Enter. The reply shows up on the chat WebSocket (`GET /api/employees/{id}/chat`). 
-
-### Example
-
-```typescript
-import {
-    DefaultApi,
-    Configuration,
-    SendMessageRequest
-} from './api';
-
-const configuration = new Configuration();
-const apiInstance = new DefaultApi(configuration);
-
-let id: string; //The employee\'s folder name (default to undefined)
-let sendMessageRequest: SendMessageRequest; //
-
-const { status, data } = await apiInstance.sendMessage(
-    id,
-    sendMessageRequest
-);
-```
-
-### Parameters
-
-|Name | Type | Description  | Notes|
-|------------- | ------------- | ------------- | -------------|
-| **sendMessageRequest** | **SendMessageRequest**|  | |
-| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
-
-
-### Return type
-
-**MessageResponse**
-
-### Authorization
-
-[cookieAuth](../README.md#cookieAuth)
-
-### HTTP request headers
-
- - **Content-Type**: application/json
- - **Accept**: application/json
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-|**202** | Sent to the session |  -  |
-|**400** | Bad Request |  -  |
-|**401** | Not signed in, or the session expired |  -  |
-|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
-|**404** | No such employee |  -  |
-|**409** | Not running |  -  |
-|**500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

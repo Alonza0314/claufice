@@ -1,14 +1,15 @@
 # 第 1 階段：實作約定
 
-目標：一位員工能在網頁上用對話泡泡和終端機對話，斷線或重新整理後自動接回，後端重啟時員工不中斷。
+目標：一位員工能在網頁終端機上對話，斷線或重新整理後自動接回，後端重啟時員工不中斷；員工需要你處理時會通知。
 
-範圍：B1、B2、C1–C4、C6（提前）、E1、E2，加上最簡版的 A1（新增）、D1（列表）、E4（資料夾名稱檢查）。下班、解僱、重新聘用、開機恢復、即時狀態等留到第 2、3 階段。
+> 2026/12/22 更新：對話泡泡（C6）拿掉了，只保留終端機。下面關於 `/messages`、`/chat`、transcript 解析的段落已作廢，保留在「實作時的調整」之前只是當作歷史紀錄；以 `web/openapi.yaml` 與程式為準。
+
+範圍：B1、B2、C1–C4、D2（輪詢版）、D5（通知）、E2，加上最簡版的 A1（新增）、D1（列表）、E4（資料夾名稱檢查）。下班、解僱、重新聘用、開機恢復、即時狀態等留到第 2、3 階段。
 
 ## 設定（`config/config.go`、`config.yaml`、`docker/config.yaml`）
 
 ```yaml
 backend:
-  listen: "127.0.0.1"   # 新增。綁定的位址；docker/config.yaml 用 "0.0.0.0"
   port: 8888
   ...
 office:                 # 新增的頂層區塊
@@ -19,7 +20,7 @@ office:                 # 新增的頂層區塊
   tmuxSocket: "claufice"              # tmux -L 的名稱，和使用者自己的 tmux 分開
 ```
 
-- `listen` 沒填時用 `127.0.0.1`。
+- 後端和 template 一樣綁定所有介面（`:<port>`），沒有 `listen` 欄位（見下方「實作時的調整」）。
 - `office` 各欄位沒填時用上面的預設值。
 
 ## 員工（bbolt，bucket `employees`，key 是 id）
@@ -179,10 +180,19 @@ type ChatMessage struct {
 
 - tmux 目標一律寫成 `=<id>`（session）或 `=<id>:`（pane），避免 `bob` 被當成 `bobby` 的前綴比對到。
 - 有 SessionID 但 transcript 檔還不存在時（例如第一次上班在信任提示選了 No），下次上班仍用 `--session-id <同一個 ID>`，不用 `--resume`，否則會永遠啟動失敗。
-- hook 的網址：`listen` 是空的、`0.0.0.0`、`::`、`localhost` 或 `127.0.0.1` 時用 `127.0.0.1:<port>`，其他位址就用該位址。
+- 不加 `backend.listen`：使用者決定維持 template 的行為，綁定所有介面。E1（只開放本機）改由部署環境處理（防火牆、只透過 SSH tunnel 或 Tailscale 連線）。hook 的網址固定是 `127.0.0.1:<port>`。
 - hook 送來的 `transcript_path` 只接受 `~/.claude/projects` 底下的 `.jsonl`。hook token 在員工的 session 裡看得到，不檢查的話員工可以讓對話頁去讀任意檔案。
 - `POST /internal/hooks`：token 錯 403、JSON 錯或缺 `hook_event_name` 400、沒有這位員工 404；body 上限 32 MB（`PreToolUse` 可能帶整個檔案）。
 - 新增員工時如果啟動失敗，員工和資料夾都保留，回 500，使用者可以再按上班。
 - `lastEventAt` 在收到第一個 hook 之前不出現在 JSON 裡；`lastEvent` 是 `""`。
 - 終端機 attach 失敗時以 1011 `"attach failed"` 關閉。
 - 前端多了 `@types/node`（`vite.config.ts` 的型別檢查需要）。
+
+## 只保留終端機（2026/12/22）
+
+- 拿掉 `GET /api/employees/{id}/chat`、`POST /api/employees/{id}/messages` 與 transcript 解析；`TranscriptPath` 仍存著，只用來決定上班時用 `--resume` 還是 `--session-id`。
+- 多掛 `PostToolUse` hook：批准權限、工具跑完後，狀態馬上離開「等你處理」。
+- Employee 多兩個欄位：`lastEventDetail`（Notification 的 `notification_type`；PreToolUse / PostToolUse 的工具名稱）與 `lastEventMessage`（Notification 的訊息，最多 300 字）。
+- 前端狀態（`src/components/employeeStatus/status.ts`）：`permission_prompt` 等你批准、`elicitation_dialog` 等你回答、`AskUserQuestion` 有問題問你、還沒有任何 hook 的上班中是等你確認（信任提示）、`StopFailure` 出錯；`idle_prompt` 只是等你下一步，不通知。
+- 通知：全站共用一個每 3 秒輪詢的 watcher；員工新進入「需要你處理」時，跳頁面內提示、桌面通知（在別頁或分頁不在前景時）、分頁標題 `(N) Claude Office`、上方列鈴鐺數字。座位頁在終端機上方顯示提示列並把焦點移到終端機。
+- 已經在上班的員工要重新上班一次，才會套用新的 hooks 設定（`PostToolUse` 與新欄位）。

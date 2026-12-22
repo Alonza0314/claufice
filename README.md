@@ -1,5 +1,7 @@
 # claufice
 
+![claufice](./assets/claufice.png)
+
 Claude Office: a web office running on one host. Each employee is a folder under `~/office`, backed by a real `claude` CLI session in tmux, so you can watch their status and talk to them from the browser without opening a terminal.
 
 Go (gin) backend + React (Vite, TypeScript) frontend.

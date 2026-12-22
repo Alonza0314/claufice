@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useId, type ReactNode } from 'react'
 import styles from './modal.module.css'
 import Button from '../button/button'
 
@@ -7,45 +7,91 @@ interface ModalProps {
   onClose: () => void
   title: string
   children: ReactNode
+  // a small mono line above the title, e.g. "claufice://hire"
+  kicker?: string
   onSubmit?: () => void
   submitLabel?: string
   submitDisabled?: boolean
+  cancelLabel?: string
   // extra buttons, shown between Cancel and the submit button
   actions?: ReactNode
+  // false when the children bring their own buttons (e.g. a <form>)
+  showFooter?: boolean
+  width?: 'md' | 'lg'
 }
 
-export default function Modal({ 
-  isOpen, 
-  onClose, 
-  title, 
+// A centered glass dialog over a blurred backdrop. Escape, the × button and
+// a click on the backdrop close it.
+export default function Modal({
+  isOpen,
+  onClose,
+  title,
   children,
+  kicker,
   onSubmit,
-  submitLabel = 'Submit',
+  submitLabel = '確定',
   submitDisabled = false,
+  cancelLabel = '取消',
   actions,
+  showFooter = true,
+  width = 'md',
 }: ModalProps) {
+  const titleId = useId()
+
+  useEffect(() => {
+    if (!isOpen) return
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', handleKey)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', handleKey)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [isOpen, onClose])
+
   if (!isOpen) return null
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.modal}>
+    <div
+      className={styles.overlay}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div
+        className={`${styles.modal} ${width === 'lg' ? styles.lg : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <div className={styles.header}>
-          <h2 className={styles.title}>{title}</h2>
+          <div>
+            {kicker && <p className={styles.kicker}>{kicker}</p>}
+            <h2 id={titleId} className={styles.title}>{title}</h2>
+          </div>
+          <button type="button" className={styles.close} onClick={onClose} aria-label="關閉">
+            ×
+          </button>
         </div>
         <div className={styles.body}>
           {children}
         </div>
-        <div className={styles.footer}>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          {actions}
-          {onSubmit && (
-            <Button onClick={onSubmit} disabled={submitDisabled}>
-              {submitLabel}
+        {showFooter && (
+          <div className={styles.footer}>
+            <Button variant="secondary" onClick={onClose}>
+              {cancelLabel}
             </Button>
-          )}
-        </div>
+            {actions}
+            {onSubmit && (
+              <Button onClick={onSubmit} disabled={submitDisabled}>
+                {submitLabel}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

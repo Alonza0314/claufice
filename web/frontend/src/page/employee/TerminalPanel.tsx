@@ -1,25 +1,56 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Terminal } from '@xterm/xterm'
+import { Terminal, type ITheme } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { openReconnectingSocket, socketStateLabels, type SocketState } from '../../ws/reconnectingSocket'
-import styles from './employee-page.module.css'
+import type { ConnectionState } from './InfoPanel'
+import styles from './terminal.module.css'
 
 interface TerminalPanelProps {
   id: string
   running: boolean
   // bumped by every start: attach again even if `running` never looked false
   starts: number
-  visible: boolean
+  // changes when the employee newly needs an answer: focus the terminal so
+  // the user can answer right away
+  focusSignal: string
   // the tmux session ended
   onEnded: () => void
+  onConnection: (state: ConnectionState) => void
   startButton: ReactNode
 }
 
 // the backend closes with this when the tmux session is gone
 const sessionEndedReason = 'session ended'
 
-export default function TerminalPanel({ id, running, starts, visible, onEnded, startButton }: TerminalPanelProps) {
+const fontFamily = "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace"
+
+// the brand, as a terminal
+const theme: ITheme = {
+  background: '#172c34',
+  foreground: '#dceff5',
+  cursor: '#8cc8d9',
+  cursorAccent: '#172c34',
+  selectionBackground: 'rgba(140, 200, 217, 0.3)',
+  black: '#2b4a55',
+  red: '#e57373',
+  green: '#34a89a',
+  yellow: '#eab854',
+  blue: '#699eae',
+  magenta: '#b39ddb',
+  cyan: '#8cc8d9',
+  white: '#dceff5',
+  brightBlack: '#5a7f8c',
+  brightRed: '#f29a9a',
+  brightGreen: '#5cc8b9',
+  brightYellow: '#f3cf7e',
+  brightBlue: '#9cc4d2',
+  brightMagenta: '#cdb9ea',
+  brightCyan: '#b7dde8',
+  brightWhite: '#f6fcfd',
+}
+
+export default function TerminalPanel({ id, running, starts, focusSignal, onEnded, onConnection, startButton }: TerminalPanelProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -36,16 +67,17 @@ export default function TerminalPanel({ id, running, starts, visible, onEnded, s
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
+    let disposed = false
     const terminal = new Terminal({
-      fontFamily: '"JetBrains Mono", monospace',
+      fontFamily,
       fontSize: 14,
+      lineHeight: 1.15,
       cursorBlink: true,
       scrollback: 5000,
-      theme: { background: '#16243a', foreground: '#e6edf6', cursor: '#ffd23f' },
+      theme,
     })
     const fit = new FitAddon()
     terminal.loadAddon(fit)
-    terminal.open(container)
     terminalRef.current = terminal
     fitRef.current = fit
 
@@ -56,14 +88,30 @@ export default function TerminalPanel({ id, running, starts, visible, onEnded, s
     const dataListener = terminal.onData((data) => send({ type: 'input', data }))
     const resizeListener = terminal.onResize(({ cols, rows }) => send({ type: 'resize', cols, rows }))
 
-    // fit whenever the box changes size (window, tab shown again, ...);
-    // a hidden tab has no size, nothing to fit then
-    const observer = new ResizeObserver(() => {
-      if (container.clientWidth > 0 && container.clientHeight > 0) fit.fit()
-    })
+    // fit whenever the box changes size (window, panels, ...); a box with
+    // no size has nothing to fit
+    const fitIfShown = () => {
+      if (terminal.element && container.clientWidth > 0 && container.clientHeight > 0) fit.fit()
+    }
+    const observer = new ResizeObserver(fitIfShown)
     observer.observe(container)
 
+    // open once the bundled mono font is there, so the cells are measured
+    // with it (output written before that is kept in the buffer)
+    const fontReady = document.fonts?.load("14px 'JetBrains Mono Variable'") ?? Promise.resolve()
+    fontReady
+      .catch(() => {
+        // fall back to whatever font is there
+      })
+      .then(() => {
+        if (disposed) return
+        terminal.open(container)
+        fitIfShown()
+        terminal.focus()
+      })
+
     return () => {
+      disposed = true
       observer.disconnect()
       dataListener.dispose()
       resizeListener.dispose()
@@ -89,7 +137,7 @@ export default function TerminalPanel({ id, running, starts, visible, onEnded, s
         // tmux redraws the whole screen on attach
         terminal.reset()
         const container = containerRef.current
-        if (container && container.clientWidth > 0) fitRef.current?.fit()
+        if (terminal.element && container && container.clientWidth > 0) fitRef.current?.fit()
         socket.send(JSON.stringify({ type: 'resize', cols: terminal.cols, rows: terminal.rows }))
       },
       onMessage: (event) => {
@@ -116,23 +164,40 @@ export default function TerminalPanel({ id, running, starts, visible, onEnded, s
   }, [id, running, starts])
 
   useEffect(() => {
-    if (visible && running) terminalRef.current?.focus()
-  }, [visible, running])
+    if (running && focusSignal) terminalRef.current?.focus()
+  }, [focusSignal, running])
 
   const offDuty = !running || ended
+  const shown: ConnectionState = offDuty ? 'off' : socketState
+
+  const onConnectionRef = useRef(onConnection)
+  useEffect(() => {
+    onConnectionRef.current = onConnection
+  }, [onConnection])
+  useEffect(() => {
+    onConnectionRef.current(shown)
+  }, [shown])
 
   return (
-    <div className={styles.terminalWrap}>
-      <p className={styles.connection} aria-live="polite">
-        {offDuty ? '沒在上班' : socketStateLabels[socketState]}
-      </p>
-      {offDuty && (
-        <div className={styles.offDuty}>
-          <span>沒在上班。按「上班」讓他回到座位。</span>
-          {startButton}
-        </div>
-      )}
-      <div className={`${styles.terminal} ${offDuty ? styles.terminalOff : ''}`} ref={containerRef} />
+    <div className={styles.frame}>
+      <div className={styles.chrome}>
+        <span className={styles.dots} aria-hidden="true"><i /><i /><i /></span>
+        <span className={styles.title}>tmux://{id}</span>
+        <span className={`${styles.state} ${styles[shown]}`} aria-live="polite">
+          <span className={styles.light} aria-hidden="true" />
+          {offDuty ? '沒在上班' : socketStateLabels[socketState]}
+        </span>
+      </div>
+      <div className={styles.screen}>
+        <div className={`${styles.terminal} ${offDuty ? styles.terminalOff : ''}`} ref={containerRef} />
+        {offDuty && (
+          <div className={styles.offDuty}>
+            <p className={styles.offCode}>[session closed]</p>
+            <p className={styles.offText}>沒在上班。按「上班」讓他回到座位。</p>
+            {startButton}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

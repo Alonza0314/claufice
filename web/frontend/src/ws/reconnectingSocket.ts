@@ -10,7 +10,7 @@ export const socketStateLabels: Record<SocketState, string> = {
 }
 
 export interface ReconnectingSocketOptions {
-  // path under the API, e.g. /api/employees/x/chat
+  // path under the API, e.g. /api/employees/x/terminal
   path: string
   binaryType?: BinaryType
   onOpen?: (ws: WebSocket) => void

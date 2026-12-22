@@ -63,11 +63,8 @@ func (t *Tmux) command(args ...string) *exec.Cmd {
 }
 
 // run runs a tmux command; its error carries tmux's stderr.
-func (t *Tmux) run(stdin []byte, args ...string) error {
+func (t *Tmux) run(args ...string) error {
 	cmd := t.command(args...)
-	if stdin != nil {
-		cmd.Stdin = bytes.NewReader(stdin)
-	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
@@ -99,12 +96,12 @@ func (t *Tmux) Start(opts StartOptions) error {
 	}
 	args = append(args, "--")
 	args = append(args, opts.Command...)
-	if err := t.run(nil, args...); err != nil {
+	if err := t.run(args...); err != nil {
 		return err
 	}
 	// the status bar would show up in the web terminal. The command may
 	// already have ended (and the session with it): not an error here
-	if err := t.run(nil, "set-option", "-t", paneTarget(opts.ID), "status", "off"); err != nil && t.Exists(opts.ID) {
+	if err := t.run("set-option", "-t", paneTarget(opts.ID), "status", "off"); err != nil && t.Exists(opts.ID) {
 		return err
 	}
 	return nil
@@ -115,22 +112,14 @@ func (t *Tmux) Exists(id string) bool {
 }
 
 func (t *Tmux) Stop(id string) error {
-	return t.run(nil, "kill-session", "-t", sessionTarget(id))
-}
-
-func (t *Tmux) Paste(id string, text string) error {
-	buffer := "claufice-" + id
-	if err := t.run([]byte(text), "load-buffer", "-b", buffer, "-"); err != nil {
-		return err
-	}
-	return t.run(nil, "paste-buffer", "-p", "-d", "-b", buffer, "-t", paneTarget(id))
+	return t.run("kill-session", "-t", sessionTarget(id))
 }
 
 func (t *Tmux) SendKeys(id string, keys ...string) error {
 	if len(keys) == 0 {
 		return nil
 	}
-	return t.run(nil, append([]string{"send-keys", "-t", paneTarget(id)}, keys...)...)
+	return t.run(append([]string{"send-keys", "-t", paneTarget(id)}, keys...)...)
 }
 
 func (t *Tmux) Attach(id string, cols, rows uint16) (Attachment, error) {

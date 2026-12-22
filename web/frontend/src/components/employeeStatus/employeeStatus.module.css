@@ -1,28 +1,50 @@
-.status {
+.pill {
+  --c: var(--color-status-idle);
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.6rem;
+  gap: 0.45rem;
+  padding: 0.22rem 0.7rem 0.22rem 0.55rem;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
+  line-height: 1.4;
   white-space: nowrap;
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--c) 16%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
 }
 
-.status::before {
-  content: '';
+.sm {
+  font-size: 0.72rem;
+  padding: 0.12rem 0.55rem 0.12rem 0.45rem;
+  gap: 0.35rem;
+}
+
+.light {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: currentColor;
+  flex: none;
+  background: var(--c);
+  box-shadow: 0 0 6px var(--c);
 }
 
-.working {
-  background: rgba(36, 87, 214, 0.12);
-  color: #2457d6;
+.working { --c: var(--color-status-working); }
+.waiting { --c: var(--color-status-waiting); }
+.error { --c: var(--color-status-error); }
+.idle { --c: var(--color-status-idle); }
+.offline { --c: var(--color-status-offline); }
+
+.offline .light {
+  box-shadow: none;
 }
 
-.off {
-  background: rgba(74, 90, 112, 0.12);
-  color: #4a5a70;
+.working .light {
+  --pulse-color: rgba(52, 168, 154, 0.55);
+  animation: cf-pulse 1.6s ease-out infinite;
+}
+
+.waiting .light {
+  --pulse-color: rgba(234, 184, 84, 0.6);
+  animation: cf-pulse 1.2s ease-out infinite;
 }

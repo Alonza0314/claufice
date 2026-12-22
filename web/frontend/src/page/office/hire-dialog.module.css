@@ -1,0 +1,269 @@
+.form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.intro {
+  margin: -0.5rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.label {
+  padding: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.input {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.9rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--color-text-primary);
+  background: #fff;
+  transition: border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.75;
+}
+
+.input:hover {
+  border-color: var(--color-border-strong);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary-dark);
+  box-shadow: 0 0 0 4px rgba(140, 200, 217, 0.35);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+}
+
+.inputValid {
+  border-color: color-mix(in srgb, var(--color-status-working) 55%, var(--color-border));
+}
+
+.inputInvalid,
+.inputInvalid:hover,
+.inputInvalid:focus {
+  border-color: var(--color-status-error);
+  box-shadow: 0 0 0 4px rgba(229, 115, 115, 0.18);
+}
+
+.hint,
+.hintError {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.hintError {
+  color: #b84a4a;
+  font-weight: 600;
+}
+
+/* the path the folder will be, like a terminal line */
+.path {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.15rem 0 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-ink-deep);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--color-primary-light);
+  overflow: hidden;
+}
+
+.pathPrompt {
+  color: var(--color-status-working);
+  font-weight: 700;
+}
+
+.pathText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pathFolder {
+  color: #fff;
+  font-weight: 600;
+}
+
+.pathPlaceholder {
+  color: var(--color-text-muted);
+}
+
+.pathOk {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--color-ink-deep);
+  background: var(--color-status-working);
+}
+
+/* permission modes: three selectable cards */
+.fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.fieldset > legend {
+  margin-bottom: 0.5rem;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.mode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), transform 0.18s var(--ease-out), background 0.18s var(--ease-out);
+}
+
+.mode:hover {
+  border-color: var(--color-border-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.mode:has(.modeInput:checked) {
+  border-color: var(--color-primary-dark);
+  background: linear-gradient(180deg, #fff 0%, var(--color-primary-light) 100%);
+  box-shadow: var(--shadow-glow);
+}
+
+.mode:has(.modeInput:focus-visible) {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
+}
+
+/* the radio itself is visually hidden, the card is the control */
+.modeInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* a check light in the corner */
+.mode::after {
+  content: '';
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid var(--color-border-strong);
+  background: #fff;
+  transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+}
+
+.mode:has(.modeInput:checked)::after {
+  background: var(--color-status-working);
+  border-color: var(--color-status-working);
+  box-shadow: 0 0 8px var(--color-status-working);
+}
+
+.modeCode {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--color-text-muted);
+}
+
+.modeLabel {
+  font-weight: 800;
+  font-size: 0.98rem;
+  color: var(--color-text-primary);
+}
+
+.modeHint {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 560px) {
+  .modes {
+    grid-template-columns: 1fr;
+  }
+
+  .mode {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.6rem;
+    padding-right: 2.2rem;
+  }
+
+  .modeCode {
+    grid-column: 1 / -1;
+  }
+
+  .modeLabel {
+    grid-column: 1;
+  }
+
+  .modeHint {
+    grid-column: 2;
+    align-self: center;
+  }
+
+  .mode::after {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}

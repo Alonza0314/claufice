@@ -37,22 +37,10 @@ func (b *backend) getEmployeeRoutes() util.Routes {
 			HandlerFunc: withLogging("StartEmployee", b.OffLog, b.handleStartEmployee),
 		},
 		{
-			Name:        "SendMessage",
-			Method:      http.MethodPost,
-			Pattern:     "/employees/:id/messages",
-			HandlerFunc: withLogging("SendMessage", b.OffLog, b.handleSendMessage),
-		},
-		{
 			Name:        "TerminalSocket",
 			Method:      http.MethodGet,
 			Pattern:     "/employees/:id/terminal",
 			HandlerFunc: withLogging("TerminalSocket", b.OffLog, b.handleTerminalSocket),
-		},
-		{
-			Name:        "ChatSocket",
-			Method:      http.MethodGet,
-			Pattern:     "/employees/:id/chat",
-			HandlerFunc: withLogging("ChatSocket", b.OffLog, b.handleChatSocket),
 		},
 	}
 }
@@ -96,19 +84,4 @@ func (b *backend) handleStartEmployee(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, e)
-}
-
-func (b *backend) handleSendMessage(c *gin.Context) {
-	// a little over the text limit, for the JSON around it
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 2*1024*1024)
-	var req model.RequestSendMessage
-	if err := c.ShouldBindJSON(&req); err != nil {
-		abortWithError(c, &model.ErrorDetail{HttpStatus: http.StatusBadRequest, Detail: "Invalid request"})
-		return
-	}
-	if errDetail := b.Processor.SendMessage(c.Param("id"), req.Text); errDetail != nil {
-		abortWithError(c, errDetail)
-		return
-	}
-	c.JSON(http.StatusAccepted, model.ResponseMessage{Message: "Sent"})
 }

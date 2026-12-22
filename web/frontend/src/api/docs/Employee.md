@@ -10,6 +10,8 @@ Name | Type | Description | Notes
 **permissionMode** | [**PermissionMode**](PermissionMode.md) |  | [default to undefined]
 **sessionId** | **string** | The current claude session ID; empty before the first start | [default to undefined]
 **lastEvent** | **string** | The last hook event (SessionStart, Stop, ...); empty if none yet | [default to undefined]
+**lastEventDetail** | **string** | More about the last event: the notification_type of a Notification (permission_prompt, idle_prompt, elicitation_dialog, ...), the tool_name of PreToolUse / PostToolUse; empty otherwise  | [default to undefined]
+**lastEventMessage** | **string** | The message of the last Notification (e.g. \&quot;Claude needs your permission to use Bash\&quot;); empty otherwise | [default to undefined]
 **lastEventAt** | **string** |  | [optional] [default to undefined]
 **running** | **boolean** | Whether the tmux session exists right now | [default to undefined]
 **createdAt** | **string** |  | [default to undefined]
@@ -25,6 +27,8 @@ const instance: Employee = {
     permissionMode,
     sessionId,
     lastEvent,
+    lastEventDetail,
+    lastEventMessage,
     lastEventAt,
     running,
     createdAt,

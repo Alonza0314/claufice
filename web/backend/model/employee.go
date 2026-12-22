@@ -22,20 +22,28 @@ type Employee struct {
 	SessionID string `json:"sessionId"`
 	// TranscriptPath is the transcript_path the hooks reported; never sent
 	// to the browser (the DB stores it apart, see internal/context)
-	TranscriptPath string    `json:"-"`
-	LastEvent      string    `json:"lastEvent"`
-	LastEventAt    time.Time `json:"lastEventAt"`
-	CreatedAt      time.Time `json:"createdAt"`
+	TranscriptPath string `json:"-"`
+	LastEvent      string `json:"lastEvent"`
+	// LastEventDetail is the notification_type of a Notification, the
+	// tool_name of a PreToolUse / PostToolUse, else ""
+	LastEventDetail string `json:"lastEventDetail"`
+	// LastEventMessage is the message of a Notification, else ""
+	LastEventMessage string    `json:"lastEventMessage"`
+	LastEventAt      time.Time `json:"lastEventAt"`
+	CreatedAt        time.Time `json:"createdAt"`
 }
 
 // ResponseEmployee is the Employee schema of web/openapi.yaml.
 type ResponseEmployee struct {
-	ID             string     `json:"id"`
-	Name           string     `json:"name"`
-	PermissionMode string     `json:"permissionMode"`
-	SessionID      string     `json:"sessionId"`
-	LastEvent      string     `json:"lastEvent"`
-	LastEventAt    *time.Time `json:"lastEventAt,omitempty"`
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	PermissionMode string `json:"permissionMode"`
+	SessionID      string `json:"sessionId"`
+	LastEvent      string `json:"lastEvent"`
+	// LastEventDetail / LastEventMessage: see Employee
+	LastEventDetail  string     `json:"lastEventDetail"`
+	LastEventMessage string     `json:"lastEventMessage"`
+	LastEventAt      *time.Time `json:"lastEventAt,omitempty"`
 	// Running is whether the tmux session exists right now (asked from
 	// tmux, never stored)
 	Running   bool      `json:"running"`
@@ -45,13 +53,15 @@ type ResponseEmployee struct {
 // NewResponseEmployee is e as answered to the browser.
 func NewResponseEmployee(e *Employee, running bool) ResponseEmployee {
 	r := ResponseEmployee{
-		ID:             e.ID,
-		Name:           e.Name,
-		PermissionMode: e.PermissionMode,
-		SessionID:      e.SessionID,
-		LastEvent:      e.LastEvent,
-		Running:        running,
-		CreatedAt:      e.CreatedAt,
+		ID:               e.ID,
+		Name:             e.Name,
+		PermissionMode:   e.PermissionMode,
+		SessionID:        e.SessionID,
+		LastEvent:        e.LastEvent,
+		LastEventDetail:  e.LastEventDetail,
+		LastEventMessage: e.LastEventMessage,
+		Running:          running,
+		CreatedAt:        e.CreatedAt,
 	}
 	if !e.LastEventAt.IsZero() {
 		t := e.LastEventAt
@@ -70,10 +80,6 @@ type RequestCreateEmployee struct {
 	PermissionMode string `json:"permissionMode"`
 }
 
-type RequestSendMessage struct {
-	Text string `json:"text"`
-}
-
 // HookPayload is the part of a claude hook's JSON input the backend reads.
 type HookPayload struct {
 	HookEventName    string `json:"hook_event_name"`
@@ -83,4 +89,6 @@ type HookPayload struct {
 	Source           string `json:"source"`
 	Reason           string `json:"reason"`
 	NotificationType string `json:"notification_type"`
+	Message          string `json:"message"`
+	ToolName         string `json:"tool_name"`
 }

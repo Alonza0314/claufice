@@ -43,7 +43,7 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Fatalf("timed out waiting for %s", what)
 }
 
-func TestTmuxStartPasteSendKeys(t *testing.T) {
+func TestTmuxStartSendKeys(t *testing.T) {
 	tm := newTestTmux(t)
 	dir := t.TempDir()
 	out := filepath.Join(dir, "out.txt")
@@ -79,13 +79,10 @@ func TestTmuxStartPasteSendKeys(t *testing.T) {
 		t.Fatalf("env.txt = %q, want %q", data, want)
 	}
 
-	if err := tm.Paste("emp", "first message"); err != nil {
+	if err := tm.SendKeys("emp", "first message", "Enter"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tm.SendKeys("emp", "Enter"); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, "the pasted line", func() bool {
+	waitFor(t, "the typed line", func() bool {
 		data, _ := os.ReadFile(out)
 		return string(data) == "first message\n"
 	})

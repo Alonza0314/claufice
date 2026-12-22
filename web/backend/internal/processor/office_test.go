@@ -36,3 +36,17 @@ func TestExpandHome(t *testing.T) {
 		}
 	}
 }
+
+func TestTranscriptPathFor(t *testing.T) {
+	tests := []struct{ cwd, want string }{
+		{"/home/alonza/claufice", "/h/.claude/projects/-home-alonza-claufice/sid.jsonl"},
+		{"/home/a/free5gc.github.io", "/h/.claude/projects/-home-a-free5gc-github-io/sid.jsonl"},
+		{"/home/a/5GC_APIs", "/h/.claude/projects/-home-a-5GC-APIs/sid.jsonl"},
+		{"/srv/dir with space/é", "/h/.claude/projects/-srv-dir-with-space--/sid.jsonl"},
+	}
+	for _, tc := range tests {
+		if got := transcriptPathFor("/h", tc.cwd, "sid"); got != tc.want {
+			t.Errorf("transcriptPathFor(%q) = %q, want %q", tc.cwd, got, tc.want)
+		}
+	}
+}

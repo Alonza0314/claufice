@@ -4,7 +4,6 @@ import (
 	"backend/config"
 	"backend/internal/context"
 	"backend/internal/runner"
-	"backend/internal/transcript"
 	"backend/model"
 	"crypto/rand"
 	"crypto/subtle"
@@ -30,16 +29,14 @@ const (
 	hooksSettingsFile = "hooks-settings.json"
 	hookTokenFile     = "hook-token"
 
-	// MaxMessageBytes is the largest text POST /messages takes
-	MaxMessageBytes = 100 * 1024
-	maxNameRunes    = 40
+	maxNameRunes = 40
 
-	// pasteSettle is the pause between pasting a message and pressing Enter
-	pasteSettle = 100 * time.Millisecond
+	// maxEventMessageRunes caps the stored message of a Notification
+	maxEventMessageRunes = 300
 )
 
 // hookEvents are the claude hook events the backend listens to.
-var hookEvents = []string{"SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "Notification", "Stop", "StopFailure"}
+var hookEvents = []string{"SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "StopFailure"}
 
 var folderPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
 
@@ -175,7 +172,7 @@ func hooksSettings(hookURL string) ([]byte, error) {
 	hooks := map[string][]hookMatcher{}
 	for _, event := range hookEvents {
 		m := hookMatcher{Hooks: []hookCommand{{Type: "command", Command: command, Timeout: 5}}}
-		if event == "PreToolUse" {
+		if event == "PreToolUse" || event == "PostToolUse" {
 			m.Matcher = "*"
 		}
 		hooks[event] = []hookMatcher{m}
@@ -350,18 +347,29 @@ func (p *Processor) transcriptPath(e *model.Employee) string {
 	if e.TranscriptPath != "" {
 		return e.TranscriptPath
 	}
-	return transcript.PathFor(p.office.home, filepath.Join(p.office.cfg.Root, e.ID), e.SessionID)
+	return transcriptPathFor(p.office.home, filepath.Join(p.office.cfg.Root, e.ID), e.SessionID)
 }
 
-// TranscriptPath is where the transcript of e's current session is ("" if
-// it has none yet).
-func (p *Processor) TranscriptPath(e *model.Employee) string {
-	return p.transcriptPath(e)
+// transcriptPathFor is where claude keeps the transcript of sessionID for a
+// session started in cwd: <home>/.claude/projects/<cwd with every character
+// that is not a letter or digit replaced by '-'>/<sessionID>.jsonl. Only a
+// fallback: the SessionStart hook's transcript_path is the real one.
+func transcriptPathFor(home, cwd, sessionID string) string {
+	var b strings.Builder
+	for _, r := range cwd {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+		} else {
+			b.WriteByte('-')
+		}
+	}
+	return filepath.Join(home, ".claude", "projects", b.String(), sessionID+".jsonl")
 }
 
 // isTranscriptPath reports whether path (from a hook) is a transcript file
 // under ~/.claude/projects. The hook token is visible inside the employee's
-// session, so the chat feed must not read any other file it names.
+// session, so the backend must not trust any other file it names (start
+// checks whether it exists).
 func (p *Processor) isTranscriptPath(path string) bool {
 	if path == "" || !filepath.IsAbs(path) || filepath.Ext(path) != ".jsonl" {
 		return false
@@ -439,32 +447,6 @@ func (p *Processor) startLocked(id string) (*model.ResponseEmployee, *model.Erro
 	return &r, nil
 }
 
-// SendMessage pastes text into the employee's input box and presses Enter.
-func (p *Processor) SendMessage(id, text string) *model.ErrorDetail {
-	if _, errD := p.employee(id); errD != nil {
-		return errD
-	}
-	if strings.TrimSpace(text) == "" {
-		return errDetail(http.StatusBadRequest, "The message is empty")
-	}
-	if len(text) > MaxMessageBytes {
-		return errDetail(http.StatusBadRequest, "The message is too long (at most %d KB)", MaxMessageBytes/1024)
-	}
-	if !p.office.runner.Exists(id) {
-		return errDetail(http.StatusConflict, "Not running")
-	}
-	if err := p.office.runner.Paste(id, text); err != nil {
-		p.OffLog.Errorf("Failed to paste into %s: %v", id, err)
-		return errDetail(http.StatusInternalServerError, "Failed to send the message")
-	}
-	time.Sleep(pasteSettle)
-	if err := p.office.runner.SendKeys(id, "Enter"); err != nil {
-		p.OffLog.Errorf("Failed to press Enter in %s: %v", id, err)
-		return errDetail(http.StatusInternalServerError, "Failed to send the message")
-	}
-	return nil
-}
-
 // Attach opens a terminal on the employee's session.
 func (p *Processor) Attach(id string, cols, rows uint16) (runner.Attachment, error) {
 	return p.office.runner.Attach(id, cols, rows)
@@ -474,6 +456,27 @@ func (p *Processor) Attach(id string, cols, rows uint16) (runner.Attachment, err
 func (p *Processor) HookTokenValid(token string) bool {
 	o := p.office
 	return o.hookToken != "" && subtle.ConstantTimeCompare([]byte(token), []byte(o.hookToken)) == 1
+}
+
+// eventDetail is what an employee's status shows of a hook event besides
+// its name: the type and message of a Notification (what the employee needs
+// from the user), the tool of a PreToolUse / PostToolUse, else nothing.
+func eventDetail(h *model.HookPayload) (detail, message string) {
+	switch h.HookEventName {
+	case "Notification":
+		return h.NotificationType, truncateRunes(strings.TrimSpace(h.Message), maxEventMessageRunes)
+	case "PreToolUse", "PostToolUse":
+		return h.ToolName, ""
+	}
+	return "", ""
+}
+
+// truncateRunes keeps the first n runes of s, followed by "…" when cut.
+func truncateRunes(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return string([]rune(s)[:n]) + "…"
 }
 
 // HandleHook records a claude hook event of employee id.
@@ -500,6 +503,7 @@ func (p *Processor) HandleHook(id string, h *model.HookPayload) *model.ErrorDeta
 			// follows. Phase 1 marks nothing either way; only the event is
 			// recorded.
 		}
+		e.LastEventDetail, e.LastEventMessage = eventDetail(h)
 		e.LastEvent = h.HookEventName
 		e.LastEventAt = time.Now().UTC()
 		return nil
@@ -508,6 +512,6 @@ func (p *Processor) HandleHook(id string, h *model.HookPayload) *model.ErrorDeta
 		p.OffLog.Errorf("Failed to record hook %s of %s: %v", h.HookEventName, id, err)
 		return errDetail(http.StatusInternalServerError, "Failed to record the event")
 	}
-	p.OffLog.Debugf("Hook %s of %s (source %q, reason %q, notification %q)", h.HookEventName, id, h.Source, h.Reason, h.NotificationType)
+	p.OffLog.Debugf("Hook %s of %s (source %q, reason %q, notification %q, tool %q)", h.HookEventName, id, h.Source, h.Reason, h.NotificationType, h.ToolName)
 	return nil
 }
