@@ -1,4 +1,4 @@
-.PHONY: backend frontend openapi run tidy lint clean docker
+.PHONY: backend frontend openapi run doctor install-service tidy lint clean docker
 
 BACKEND_SRC := $(shell find web/backend -type f)
 FRONTEND_SRC := $(shell find web/frontend -type f ! -path "web/frontend/dist/*" ! -path "web/frontend/node_modules/*")
@@ -52,6 +52,12 @@ openapi:
 
 run:
 	./build/claufice -c config.yaml
+
+doctor: backend
+	./build/claufice doctor -c config.yaml
+
+install-service: backend
+	./build/claufice service install -c config.yaml
 
 tidy:
 	cd web/backend && go mod tidy

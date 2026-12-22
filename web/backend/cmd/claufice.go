@@ -14,8 +14,10 @@ import (
 )
 
 var clauficeCmd = &cobra.Command{
-	Use: "claufice",
-	Run: clauficeFunc,
+	Use:   "claufice",
+	Short: "Claude Office: run the web backend (see the doctor and service subcommands)",
+	Args:  cobra.NoArgs,
+	Run:   clauficeFunc,
 }
 
 func init() {
@@ -52,7 +54,8 @@ func clauficeFunc(cmd *cobra.Command, args []string) {
 }
 
 func Execute() {
+	// cobra has already printed the error
 	if err := clauficeCmd.Execute(); err != nil {
-		panic(err)
+		os.Exit(1)
 	}
 }

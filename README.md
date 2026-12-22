@@ -23,6 +23,8 @@ Go (gin) backend + React (Vite, TypeScript) frontend.
 | Backend | `make backend` |
 | Frontend | `make frontend` |
 | Run | `make run` |
+| Check the host | `make doctor` |
+| Install systemd user services | `make install-service` |
 | Tidy | `make tidy` |
 | Lint | `make lint` |
 | Generate frontend openapi | `make openapi` |
@@ -40,6 +42,48 @@ And run:
 ```bash
 make run
 ```
+
+## Doctor
+
+`claufice doctor -c config.yaml` (or `make doctor`) checks that the host is ready, one line per check, and exits 1 if any check is `[FAIL]`:
+
+- the config loads; `office.root` and `office.dataDir` can be created and written; the built frontend is there
+- tmux is found (`office.tmuxPath`) and is at least 3.2
+- claude is found (`office.claudePath`), its version, and it is logged in (`claude auth status`; only `loggedIn` / `authMethod` are read, no credential is printed)
+- `backend.port` can be bound (`[WARN]` if in use: claufice may already be running)
+- the systemd user manager answers, and linger is on (`loginctl enable-linger $USER`)
+- security: default `admin` / `0000`, a default or short (< 16) `jwt.secret`, and a reminder that the backend listens on every interface
+
+```text
+[ OK ] tmux 3.6 (/usr/bin/tmux)
+[ OK ] claude 已登入 (authMethod: claude.ai)
+[WARN] linger 沒有開啟：... 執行 loginctl enable-linger alice
+[FAIL] ...
+```
+
+## Deploy (systemd)
+
+Run claufice as two systemd **user** services, so it starts at boot and the employees' sessions survive a backend restart:
+
+| Unit | Runs |
+| - | - |
+| `claufice-tmux.service` | `tmux -L <office.tmuxSocket> -D`: the tmux server holding every employee's claude session |
+| `claufice.service` | `claufice -c <config>` in the install directory, `Wants=` / `After=` the tmux service |
+
+Both get `Environment=PATH=<your PATH at install time>` (systemd's PATH usually lacks `~/.local/bin`, where claude lives) and `Restart=on-failure`.
+
+```bash
+make                                                    # build first: the unit points at ./build/claufice
+./build/claufice doctor -c config.yaml                  # fix every [FAIL]
+./build/claufice service install -c config.yaml --dry-run   # only print the unit files
+./build/claufice service install -c config.yaml --enable    # write, daemon-reload, enable --now
+loginctl enable-linger $USER                            # keep running after logout, start at boot
+```
+
+- The unit files go to `$XDG_CONFIG_HOME/systemd/user` (default `~/.config/systemd/user`); install from the repo directory, it becomes the backend's `WorkingDirectory` (`frontendFilePath` is relative). `make install-service` installs without `--enable`.
+- If the `claufice` tmux server is already running (e.g. from `make run`), `--enable` does not enable anything: send the employees off duty or `tmux -L claufice kill-server`, stop the running backend, then `systemctl --user enable --now claufice-tmux.service claufice.service`.
+- Logs: `journalctl --user -u claufice -f`. Restart the backend only: `systemctl --user restart claufice` (the sessions stay).
+- `claufice service uninstall` stops and disables both services (**this ends every employee's session**; their folders stay), removes the unit files and reloads systemd.
 
 ## Security
 
