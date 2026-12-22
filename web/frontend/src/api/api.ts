@@ -30,12 +30,23 @@ export interface CreateEmployeeRequest {
 }
 
 
+export interface DeleteFormerRequest {
+    /**
+     * Must be the employee\'s folder name (employeeId)
+     */
+    'confirm': string;
+    'purgeTranscripts': boolean;
+}
 export interface Employee {
     /**
      * The folder name under office.root, also the tmux session name
      */
     'id': string;
     'name': string;
+    /**
+     * The job title shown on the seat; empty if none
+     */
+    'title': string;
     'permissionMode': PermissionMode;
     /**
      * The current claude session ID; empty before the first start
@@ -58,12 +69,45 @@ export interface Employee {
      * Whether the tmux session exists right now
      */
     'running': boolean;
+    /**
+     * Whether the employee should be at work: set by start, cleared by stop, dismiss and claude exiting on its own (SessionEnd, reason not \"clear\"). onDuty without running means claude ended unexpectedly; the backend starts every onDuty employee again when it starts. 
+     */
+    'onDuty': boolean;
     'createdAt': string;
 }
 
 
 export interface EmployeeList {
     'employees': Array<Employee>;
+}
+export interface FormerEmployee {
+    /**
+     * The folder name under `<office.root>/.former`
+     */
+    'id': string;
+    /**
+     * The folder name it had (and gets back when rehired)
+     */
+    'employeeId': string;
+    'name': string;
+    'title': string;
+    'permissionMode': PermissionMode;
+    'sessionId': string;
+    'createdAt': string;
+    'dismissedAt': string;
+    /**
+     * Size of the folder (computed when listed)
+     */
+    'sizeBytes': number;
+    /**
+     * Whether employeeId and its folder are free
+     */
+    'canRehire': boolean;
+}
+
+
+export interface FormerList {
+    'former': Array<FormerEmployee>;
 }
 export interface LoginRequest {
     'username': string;
@@ -95,6 +139,14 @@ export const PermissionMode = {
 export type PermissionMode = typeof PermissionMode[keyof typeof PermissionMode];
 
 
+export interface Profile {
+    'name': string;
+    'title': string;
+    /**
+     * The content of the employee\'s CLAUDE.md (at most 64 KB)
+     */
+    'instructions': string;
+}
 
 /**
  * DefaultApi - axios parameter creator
@@ -132,6 +184,83 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(createEmployeeRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+         * @summary Delete for good
+         * @param {string} formerId The former employee\&#39;s folder name under .former
+         * @param {DeleteFormerRequest} deleteFormerRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteFormer: async (formerId: string, deleteFormerRequest: DeleteFormerRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'formerId' is not null or undefined
+            assertParamExists('deleteFormer', 'formerId', formerId)
+            // verify required parameter 'deleteFormerRequest' is not null or undefined
+            assertParamExists('deleteFormer', 'deleteFormerRequest', deleteFormerRequest)
+            const localVarPath = `/api/former/{formerId}`
+                .replace('{formerId}', encodeURIComponent(String(formerId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(deleteFormerRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Stops the session (as stop), moves the folder to `<office.root>/.former/<formerId>` (formerId = `<id>-<YYYYMMDD-HHMMSS>`) and turns the employee into a former employee. Nothing is deleted. 
+         * @summary Dismiss
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        dismissEmployee: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('dismissEmployee', 'id', id)
+            const localVarPath = `/api/employees/{id}/dismiss`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -207,6 +336,78 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
+         * The name, title and the job description: the content of `<office.root>/<id>/CLAUDE.md` (\"\" when there is no such file). 
+         * @summary Profile
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getProfile: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('getProfile', 'id', id)
+            const localVarPath = `/api/employees/{id}/profile`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Sends Esc to the session: claude stops what it is doing; the session stays. 
+         * @summary Interrupt the current work
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        interruptEmployee: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('interruptEmployee', 'id', id)
+            const localVarPath = `/api/employees/{id}/interrupt`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Every employee, oldest first. `running` is asked from tmux on each call.
          * @summary List employees
          * @param {*} [options] Override http request option.
@@ -214,6 +415,38 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
          */
         listEmployees: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/api/employees`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Every dismissed employee, most recently dismissed first.
+         * @summary Former employees
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listFormer: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/former`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -334,6 +567,78 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
+         * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+         * @summary Rehire
+         * @param {string} formerId The former employee\&#39;s folder name under .former
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        rehireEmployee: async (formerId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'formerId' is not null or undefined
+            assertParamExists('rehireEmployee', 'formerId', formerId)
+            const localVarPath = `/api/former/{formerId}/rehire`
+                .replace('{formerId}', encodeURIComponent(String(formerId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Stop (if running), then start again resuming the same conversation. 
+         * @summary Restart
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        restartEmployee: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('restartEmployee', 'id', id)
+            const localVarPath = `/api/employees/{id}/restart`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
          * @summary Start work
          * @param {string} id The employee\&#39;s folder name
@@ -344,6 +649,42 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             // verify required parameter 'id' is not null or undefined
             assertParamExists('startEmployee', 'id', id)
             const localVarPath = `/api/employees/{id}/start`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Ends the employee\'s claude session and keeps the conversation (the next start resumes it): Esc, then Ctrl+C twice (claude exits cleanly, even with text in the input box); the tmux session is killed if claude is still there after 5 s. Sets onDuty false. Not running: just onDuty false. 
+         * @summary Go off duty
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        stopEmployee: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('stopEmployee', 'id', id)
+            const localVarPath = `/api/employees/{id}/stop`
                 .replace('{id}', encodeURIComponent(String(id)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -405,6 +746,47 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * Saves name and title, and writes instructions to `<office.root>/<id>/CLAUDE.md` (an empty one deletes the file). claude reads CLAUDE.md when a session starts: restart to apply it. 
+         * @summary Edit the profile
+         * @param {string} id The employee\&#39;s folder name
+         * @param {Profile} profile 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        updateProfile: async (id: string, profile: Profile, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('updateProfile', 'id', id)
+            // verify required parameter 'profile' is not null or undefined
+            assertParamExists('updateProfile', 'profile', profile)
+            const localVarPath = `/api/employees/{id}/profile`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(profile, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -425,6 +807,33 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.createEmployee(createEmployeeRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.createEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+         * @summary Delete for good
+         * @param {string} formerId The former employee\&#39;s folder name under .former
+         * @param {DeleteFormerRequest} deleteFormerRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async deleteFormer(formerId: string, deleteFormerRequest: DeleteFormerRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteFormer(formerId, deleteFormerRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.deleteFormer']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Stops the session (as stop), moves the folder to `<office.root>/.former/<formerId>` (formerId = `<id>-<YYYYMMDD-HHMMSS>`) and turns the employee into a former employee. Nothing is deleted. 
+         * @summary Dismiss
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async dismissEmployee(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<FormerEmployee>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.dismissEmployee(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.dismissEmployee']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -453,6 +862,32 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * The name, title and the job description: the content of `<office.root>/<id>/CLAUDE.md` (\"\" when there is no such file). 
+         * @summary Profile
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getProfile(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Profile>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getProfile(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.getProfile']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Sends Esc to the session: claude stops what it is doing; the session stays. 
+         * @summary Interrupt the current work
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async interruptEmployee(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<MessageResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.interruptEmployee(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.interruptEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Every employee, oldest first. `running` is asked from tmux on each call.
          * @summary List employees
          * @param {*} [options] Override http request option.
@@ -462,6 +897,18 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.listEmployees(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.listEmployees']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Every dismissed employee, most recently dismissed first.
+         * @summary Former employees
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listFormer(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<FormerList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listFormer(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.listFormer']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -502,6 +949,32 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+         * @summary Rehire
+         * @param {string} formerId The former employee\&#39;s folder name under .former
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async rehireEmployee(formerId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Employee>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.rehireEmployee(formerId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.rehireEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Stop (if running), then start again resuming the same conversation. 
+         * @summary Restart
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async restartEmployee(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Employee>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.restartEmployee(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.restartEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
          * @summary Start work
          * @param {string} id The employee\&#39;s folder name
@@ -515,6 +988,19 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Ends the employee\'s claude session and keeps the conversation (the next start resumes it): Esc, then Ctrl+C twice (claude exits cleanly, even with text in the input box); the tmux session is killed if claude is still there after 5 s. Sets onDuty false. Not running: just onDuty false. 
+         * @summary Go off duty
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async stopEmployee(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Employee>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.stopEmployee(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.stopEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Upgrades to a WebSocket attached to the employee\'s tmux session (see docs/claude-office/phase1.md). Server to browser: binary frames, raw terminal output. Browser to server: text frames, `{\"type\":\"input\",\"data\":\"...\"}` or `{\"type\":\"resize\",\"cols\":N,\"rows\":N}`. The Origin must be this site. Not for the generated client. 
          * @summary Web terminal (WebSocket)
          * @param {string} id The employee\&#39;s folder name
@@ -525,6 +1011,20 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.terminalSocket(id, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.terminalSocket']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Saves name and title, and writes instructions to `<office.root>/<id>/CLAUDE.md` (an empty one deletes the file). claude reads CLAUDE.md when a session starts: restart to apply it. 
+         * @summary Edit the profile
+         * @param {string} id The employee\&#39;s folder name
+         * @param {Profile} profile 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async updateProfile(id: string, profile: Profile, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Profile>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.updateProfile(id, profile, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.updateProfile']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
@@ -547,6 +1047,27 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.createEmployee(createEmployeeRequest, options).then((request) => request(axios, basePath));
         },
         /**
+         * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+         * @summary Delete for good
+         * @param {string} formerId The former employee\&#39;s folder name under .former
+         * @param {DeleteFormerRequest} deleteFormerRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteFormer(formerId: string, deleteFormerRequest: DeleteFormerRequest, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.deleteFormer(formerId, deleteFormerRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Stops the session (as stop), moves the folder to `<office.root>/.former/<formerId>` (formerId = `<id>-<YYYYMMDD-HHMMSS>`) and turns the employee into a former employee. Nothing is deleted. 
+         * @summary Dismiss
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        dismissEmployee(id: string, options?: RawAxiosRequestConfig): AxiosPromise<FormerEmployee> {
+            return localVarFp.dismissEmployee(id, options).then((request) => request(axios, basePath));
+        },
+        /**
          * 
          * @summary One employee
          * @param {string} id The employee\&#39;s folder name
@@ -566,6 +1087,26 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.getMe(options).then((request) => request(axios, basePath));
         },
         /**
+         * The name, title and the job description: the content of `<office.root>/<id>/CLAUDE.md` (\"\" when there is no such file). 
+         * @summary Profile
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getProfile(id: string, options?: RawAxiosRequestConfig): AxiosPromise<Profile> {
+            return localVarFp.getProfile(id, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Sends Esc to the session: claude stops what it is doing; the session stays. 
+         * @summary Interrupt the current work
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        interruptEmployee(id: string, options?: RawAxiosRequestConfig): AxiosPromise<MessageResponse> {
+            return localVarFp.interruptEmployee(id, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Every employee, oldest first. `running` is asked from tmux on each call.
          * @summary List employees
          * @param {*} [options] Override http request option.
@@ -573,6 +1114,15 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         listEmployees(options?: RawAxiosRequestConfig): AxiosPromise<EmployeeList> {
             return localVarFp.listEmployees(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Every dismissed employee, most recently dismissed first.
+         * @summary Former employees
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listFormer(options?: RawAxiosRequestConfig): AxiosPromise<FormerList> {
+            return localVarFp.listFormer(options).then((request) => request(axios, basePath));
         },
         /**
          * Signs in and sets the session cookies (see the API description).
@@ -603,6 +1153,26 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.refreshSession(options).then((request) => request(axios, basePath));
         },
         /**
+         * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+         * @summary Rehire
+         * @param {string} formerId The former employee\&#39;s folder name under .former
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        rehireEmployee(formerId: string, options?: RawAxiosRequestConfig): AxiosPromise<Employee> {
+            return localVarFp.rehireEmployee(formerId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Stop (if running), then start again resuming the same conversation. 
+         * @summary Restart
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        restartEmployee(id: string, options?: RawAxiosRequestConfig): AxiosPromise<Employee> {
+            return localVarFp.restartEmployee(id, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
          * @summary Start work
          * @param {string} id The employee\&#39;s folder name
@@ -613,6 +1183,16 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.startEmployee(id, options).then((request) => request(axios, basePath));
         },
         /**
+         * Ends the employee\'s claude session and keeps the conversation (the next start resumes it): Esc, then Ctrl+C twice (claude exits cleanly, even with text in the input box); the tmux session is killed if claude is still there after 5 s. Sets onDuty false. Not running: just onDuty false. 
+         * @summary Go off duty
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        stopEmployee(id: string, options?: RawAxiosRequestConfig): AxiosPromise<Employee> {
+            return localVarFp.stopEmployee(id, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Upgrades to a WebSocket attached to the employee\'s tmux session (see docs/claude-office/phase1.md). Server to browser: binary frames, raw terminal output. Browser to server: text frames, `{\"type\":\"input\",\"data\":\"...\"}` or `{\"type\":\"resize\",\"cols\":N,\"rows\":N}`. The Origin must be this site. Not for the generated client. 
          * @summary Web terminal (WebSocket)
          * @param {string} id The employee\&#39;s folder name
@@ -621,6 +1201,17 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         terminalSocket(id: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
             return localVarFp.terminalSocket(id, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Saves name and title, and writes instructions to `<office.root>/<id>/CLAUDE.md` (an empty one deletes the file). claude reads CLAUDE.md when a session starts: restart to apply it. 
+         * @summary Edit the profile
+         * @param {string} id The employee\&#39;s folder name
+         * @param {Profile} profile 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        updateProfile(id: string, profile: Profile, options?: RawAxiosRequestConfig): AxiosPromise<Profile> {
+            return localVarFp.updateProfile(id, profile, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -638,6 +1229,29 @@ export class DefaultApi extends BaseAPI {
      */
     public createEmployee(createEmployeeRequest: CreateEmployeeRequest, options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).createEmployee(createEmployeeRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+     * @summary Delete for good
+     * @param {string} formerId The former employee\&#39;s folder name under .former
+     * @param {DeleteFormerRequest} deleteFormerRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public deleteFormer(formerId: string, deleteFormerRequest: DeleteFormerRequest, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).deleteFormer(formerId, deleteFormerRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Stops the session (as stop), moves the folder to `<office.root>/.former/<formerId>` (formerId = `<id>-<YYYYMMDD-HHMMSS>`) and turns the employee into a former employee. Nothing is deleted. 
+     * @summary Dismiss
+     * @param {string} id The employee\&#39;s folder name
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public dismissEmployee(id: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).dismissEmployee(id, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -662,6 +1276,28 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * The name, title and the job description: the content of `<office.root>/<id>/CLAUDE.md` (\"\" when there is no such file). 
+     * @summary Profile
+     * @param {string} id The employee\&#39;s folder name
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public getProfile(id: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).getProfile(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Sends Esc to the session: claude stops what it is doing; the session stays. 
+     * @summary Interrupt the current work
+     * @param {string} id The employee\&#39;s folder name
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public interruptEmployee(id: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).interruptEmployee(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Every employee, oldest first. `running` is asked from tmux on each call.
      * @summary List employees
      * @param {*} [options] Override http request option.
@@ -669,6 +1305,16 @@ export class DefaultApi extends BaseAPI {
      */
     public listEmployees(options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).listEmployees(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Every dismissed employee, most recently dismissed first.
+     * @summary Former employees
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public listFormer(options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).listFormer(options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -703,6 +1349,28 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+     * @summary Rehire
+     * @param {string} formerId The former employee\&#39;s folder name under .former
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public rehireEmployee(formerId: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).rehireEmployee(formerId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Stop (if running), then start again resuming the same conversation. 
+     * @summary Restart
+     * @param {string} id The employee\&#39;s folder name
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public restartEmployee(id: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).restartEmployee(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
      * @summary Start work
      * @param {string} id The employee\&#39;s folder name
@@ -714,6 +1382,17 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * Ends the employee\'s claude session and keeps the conversation (the next start resumes it): Esc, then Ctrl+C twice (claude exits cleanly, even with text in the input box); the tmux session is killed if claude is still there after 5 s. Sets onDuty false. Not running: just onDuty false. 
+     * @summary Go off duty
+     * @param {string} id The employee\&#39;s folder name
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public stopEmployee(id: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).stopEmployee(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Upgrades to a WebSocket attached to the employee\'s tmux session (see docs/claude-office/phase1.md). Server to browser: binary frames, raw terminal output. Browser to server: text frames, `{\"type\":\"input\",\"data\":\"...\"}` or `{\"type\":\"resize\",\"cols\":N,\"rows\":N}`. The Origin must be this site. Not for the generated client. 
      * @summary Web terminal (WebSocket)
      * @param {string} id The employee\&#39;s folder name
@@ -722,6 +1401,18 @@ export class DefaultApi extends BaseAPI {
      */
     public terminalSocket(id: string, options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).terminalSocket(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Saves name and title, and writes instructions to `<office.root>/<id>/CLAUDE.md` (an empty one deletes the file). claude reads CLAUDE.md when a session starts: restart to apply it. 
+     * @summary Edit the profile
+     * @param {string} id The employee\&#39;s folder name
+     * @param {Profile} profile 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public updateProfile(id: string, profile: Profile, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).updateProfile(id, profile, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

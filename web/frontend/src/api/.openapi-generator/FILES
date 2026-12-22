@@ -6,12 +6,16 @@ common.ts
 configuration.ts
 docs/CreateEmployeeRequest.md
 docs/DefaultApi.md
+docs/DeleteFormerRequest.md
 docs/Employee.md
 docs/EmployeeList.md
+docs/FormerEmployee.md
+docs/FormerList.md
 docs/LoginRequest.md
 docs/LoginResponse.md
 docs/MeResponse.md
 docs/MessageResponse.md
 docs/PermissionMode.md
+docs/Profile.md
 git_push.sh
 index.ts

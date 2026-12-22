@@ -245,6 +245,263 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/employees/{id}/stop:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Go off duty
+      description: |
+        Ends the employee's claude session and keeps the conversation (the next
+        start resumes it): Esc, then Ctrl+C twice (claude exits cleanly, even
+        with text in the input box); the tmux session is killed if claude is
+        still there after 5 s. Sets onDuty false. Not running: just onDuty false.
+      operationId: stopEmployee
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/restart:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Restart
+      description: |
+        Stop (if running), then start again resuming the same conversation.
+      operationId: restartEmployee
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/interrupt:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Interrupt the current work
+      description: |
+        Sends Esc to the session: claude stops what it is doing; the session
+        stays.
+      operationId: interruptEmployee
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Not running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/profile:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    get:
+      summary: Profile
+      description: |
+        The name, title and the job description: the content of
+        `<office.root>/<id>/CLAUDE.md` ("" when there is no such file).
+      operationId: getProfile
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      summary: Edit the profile
+      description: |
+        Saves name and title, and writes instructions to
+        `<office.root>/<id>/CLAUDE.md` (an empty one deletes the file). claude
+        reads CLAUDE.md when a session starts: restart to apply it.
+      operationId: updateProfile
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/dismiss:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Dismiss
+      description: |
+        Stops the session (as stop), moves the folder to
+        `<office.root>/.former/<formerId>` (formerId = `<id>-<YYYYMMDD-HHMMSS>`)
+        and turns the employee into a former employee. Nothing is deleted.
+      operationId: dismissEmployee
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormerEmployee'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/former:
+    get:
+      summary: Former employees
+      description: Every dismissed employee, most recently dismissed first.
+      operationId: listFormer
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormerList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/former/{formerId}/rehire:
+    parameters:
+      - $ref: '#/components/parameters/FormerId'
+    post:
+      summary: Rehire
+      description: |
+        Moves the folder back to `<office.root>/<employeeId>` (claude keys its
+        transcripts by that path), makes it an employee again with the same
+        conversation, and starts it. 409 when that id or folder is taken. If the
+        start fails, the employee is still rehired (500 with a message).
+      operationId: rehireEmployee
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The employee id or folder is taken
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/former/{formerId}:
+    parameters:
+      - $ref: '#/components/parameters/FormerId'
+    delete:
+      summary: Delete for good
+      description: |
+        Deletes the folder for good. `confirm` must be the employee's folder
+        name (employeeId). With `purgeTranscripts`, also deletes claude's
+        transcripts of that folder (`~/.claude/projects/<folder path>`); refused
+        (409) while a current employee uses the same folder name.
+      operationId: deleteFormer
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteFormerRequest'
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Transcripts are shared with a current employee
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/employees/{id}/terminal:
     parameters:
       - $ref: '#/components/parameters/EmployeeId'
@@ -291,6 +548,14 @@ components:
       schema:
         type: string
         pattern: '^[a-z0-9][a-z0-9-]{0,39}$'
+    FormerId:
+      name: formerId
+      in: path
+      required: true
+      description: The former employee's folder name under .former
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9-]{0,39}-[0-9]{8}-[0-9]{6}$'
   responses:
     BadRequest:
       description: Bad Request
@@ -363,13 +628,16 @@ components:
       enum: [manual, acceptEdits, plan]
     Employee:
       type: object
-      required: [id, name, permissionMode, sessionId, lastEvent, lastEventDetail, lastEventMessage, running, createdAt]
+      required: [id, name, title, permissionMode, sessionId, lastEvent, lastEventDetail, lastEventMessage, running, onDuty, createdAt]
       properties:
         id:
           type: string
           description: The folder name under office.root, also the tmux session name
         name:
           type: string
+        title:
+          type: string
+          description: The job title shown on the seat; empty if none
         permissionMode:
           $ref: '#/components/schemas/PermissionMode'
         sessionId:
@@ -393,6 +661,13 @@ components:
         running:
           type: boolean
           description: Whether the tmux session exists right now
+        onDuty:
+          type: boolean
+          description: |
+            Whether the employee should be at work: set by start, cleared by
+            stop, dismiss and claude exiting on its own (SessionEnd, reason not
+            "clear"). onDuty without running means claude ended unexpectedly;
+            the backend starts every onDuty employee again when it starts.
         createdAt:
           type: string
           format: date-time
@@ -417,3 +692,65 @@ components:
           pattern: '^[a-z0-9][a-z0-9-]{0,39}$'
         permissionMode:
           $ref: '#/components/schemas/PermissionMode'
+    Profile:
+      type: object
+      required: [name, title, instructions]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        title:
+          type: string
+          maxLength: 40
+        instructions:
+          type: string
+          description: The content of the employee's CLAUDE.md (at most 64 KB)
+    FormerEmployee:
+      type: object
+      required: [id, employeeId, name, title, permissionMode, sessionId, createdAt, dismissedAt, sizeBytes, canRehire]
+      properties:
+        id:
+          type: string
+          description: The folder name under `<office.root>/.former`
+        employeeId:
+          type: string
+          description: The folder name it had (and gets back when rehired)
+        name:
+          type: string
+        title:
+          type: string
+        permissionMode:
+          $ref: '#/components/schemas/PermissionMode'
+        sessionId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        dismissedAt:
+          type: string
+          format: date-time
+        sizeBytes:
+          type: integer
+          format: int64
+          description: Size of the folder (computed when listed)
+        canRehire:
+          type: boolean
+          description: Whether employeeId and its folder are free
+    FormerList:
+      type: object
+      required: [former]
+      properties:
+        former:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormerEmployee'
+    DeleteFormerRequest:
+      type: object
+      required: [confirm, purgeTranscripts]
+      properties:
+        confirm:
+          type: string
+          description: Must be the employee's folder name (employeeId)
+        purgeTranscripts:
+          type: boolean

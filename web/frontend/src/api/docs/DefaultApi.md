@@ -5,14 +5,23 @@ All URIs are relative to *http://localhost*
 |Method | HTTP request | Description|
 |------------- | ------------- | -------------|
 |[**createEmployee**](#createemployee) | **POST** /api/employees | Hire an employee|
+|[**deleteFormer**](#deleteformer) | **DELETE** /api/former/{formerId} | Delete for good|
+|[**dismissEmployee**](#dismissemployee) | **POST** /api/employees/{id}/dismiss | Dismiss|
 |[**getEmployee**](#getemployee) | **GET** /api/employees/{id} | One employee|
 |[**getMe**](#getme) | **GET** /api/me | The signed-in account|
+|[**getProfile**](#getprofile) | **GET** /api/employees/{id}/profile | Profile|
+|[**interruptEmployee**](#interruptemployee) | **POST** /api/employees/{id}/interrupt | Interrupt the current work|
 |[**listEmployees**](#listemployees) | **GET** /api/employees | List employees|
+|[**listFormer**](#listformer) | **GET** /api/former | Former employees|
 |[**login**](#login) | **POST** /api/login | Login|
 |[**logout**](#logout) | **POST** /api/logout | Logout|
 |[**refreshSession**](#refreshsession) | **POST** /api/auth/refresh | Renew the session|
+|[**rehireEmployee**](#rehireemployee) | **POST** /api/former/{formerId}/rehire | Rehire|
+|[**restartEmployee**](#restartemployee) | **POST** /api/employees/{id}/restart | Restart|
 |[**startEmployee**](#startemployee) | **POST** /api/employees/{id}/start | Start work|
+|[**stopEmployee**](#stopemployee) | **POST** /api/employees/{id}/stop | Go off duty|
 |[**terminalSocket**](#terminalsocket) | **GET** /api/employees/{id}/terminal | Web terminal (WebSocket)|
+|[**updateProfile**](#updateprofile) | **PUT** /api/employees/{id}/profile | Edit the profile|
 
 # **createEmployee**
 > Employee createEmployee(createEmployeeRequest)
@@ -67,6 +76,122 @@ const { status, data } = await apiInstance.createEmployee(
 |**401** | Not signed in, or the session expired |  -  |
 |**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
 |**409** | The folder or the employee already exists |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **deleteFormer**
+> deleteFormer(deleteFormerRequest)
+
+Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration,
+    DeleteFormerRequest
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let formerId: string; //The former employee\'s folder name under .former (default to undefined)
+let deleteFormerRequest: DeleteFormerRequest; //
+
+const { status, data } = await apiInstance.deleteFormer(
+    formerId,
+    deleteFormerRequest
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **deleteFormerRequest** | **DeleteFormerRequest**|  | |
+| **formerId** | [**string**] | The former employee\&#39;s folder name under .former | defaults to undefined|
+
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**204** | Deleted |  -  |
+|**400** | Bad Request |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**409** | Transcripts are shared with a current employee |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **dismissEmployee**
+> FormerEmployee dismissEmployee()
+
+Stops the session (as stop), moves the folder to `<office.root>/.former/<formerId>` (formerId = `<id>-<YYYYMMDD-HHMMSS>`) and turns the employee into a former employee. Nothing is deleted. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+
+const { status, data } = await apiInstance.dismissEmployee(
+    id
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+**FormerEmployee**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
 |**500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -168,6 +293,116 @@ This endpoint does not have any parameters.
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **getProfile**
+> Profile getProfile()
+
+The name, title and the job description: the content of `<office.root>/<id>/CLAUDE.md` (\"\" when there is no such file). 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+
+const { status, data } = await apiInstance.getProfile(
+    id
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+**Profile**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**404** | No such employee |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **interruptEmployee**
+> MessageResponse interruptEmployee()
+
+Sends Esc to the session: claude stops what it is doing; the session stays. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+
+const { status, data } = await apiInstance.interruptEmployee(
+    id
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+**MessageResponse**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**409** | Not running |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **listEmployees**
 > EmployeeList listEmployees()
 
@@ -210,6 +445,52 @@ This endpoint does not have any parameters.
 |-------------|-------------|------------------|
 |**200** | OK |  -  |
 |**401** | Not signed in, or the session expired |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listFormer**
+> FormerList listFormer()
+
+Every dismissed employee, most recently dismissed first.
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+const { status, data } = await apiInstance.listFormer();
+```
+
+### Parameters
+This endpoint does not have any parameters.
+
+
+### Return type
+
+**FormerList**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -361,6 +642,117 @@ No authorization required
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **rehireEmployee**
+> Employee rehireEmployee()
+
+Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let formerId: string; //The former employee\'s folder name under .former (default to undefined)
+
+const { status, data } = await apiInstance.rehireEmployee(
+    formerId
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **formerId** | [**string**] | The former employee\&#39;s folder name under .former | defaults to undefined|
+
+
+### Return type
+
+**Employee**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**409** | The employee id or folder is taken |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **restartEmployee**
+> Employee restartEmployee()
+
+Stop (if running), then start again resuming the same conversation. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+
+const { status, data } = await apiInstance.restartEmployee(
+    id
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+**Employee**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **startEmployee**
 > Employee startEmployee()
 
@@ -417,6 +809,61 @@ const { status, data } = await apiInstance.startEmployee(
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **stopEmployee**
+> Employee stopEmployee()
+
+Ends the employee\'s claude session and keeps the conversation (the next start resumes it): Esc, then Ctrl+C twice (claude exits cleanly, even with text in the input box); the tmux session is killed if claude is still there after 5 s. Sets onDuty false. Not running: just onDuty false. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+
+const { status, data } = await apiInstance.stopEmployee(
+    id
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+**Employee**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **terminalSocket**
 > terminalSocket()
 
@@ -469,6 +916,66 @@ void (empty response body)
 |**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
 |**404** | No such employee |  -  |
 |**409** | Not running |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updateProfile**
+> Profile updateProfile(profile)
+
+Saves name and title, and writes instructions to `<office.root>/<id>/CLAUDE.md` (an empty one deletes the file). claude reads CLAUDE.md when a session starts: restart to apply it. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration,
+    Profile
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+let profile: Profile; //
+
+const { status, data } = await apiInstance.updateProfile(
+    id,
+    profile
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **profile** | **Profile**|  | |
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+**Profile**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**400** | Bad Request |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
