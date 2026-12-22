@@ -37,34 +37,6 @@ And run:
 make run
 ```
 
-## Install - Docker Compose
-
-1. Check the config
-
-    Modify system settings at `./docker/config.yaml`, e.g. the default login credential:
-
-    ```yaml
-    username: "admin"
-    password: "0000"
-    ```
-
-    For other settings, make sure the change is reflected in `docker-compose.yaml` too.
-
-2. Up the compose
-
-    ```bash
-    cd docker
-    docker compose up -d
-    ```
-
-    The default db is stored at `/var/lib/system/db`, mounted in the compose file.
-
-3. Down the compose
-
-    ```bash
-    docker compose down
-    ```
-
 ## Security
 
 - **Sessions in cookies.** Signing in sets an HttpOnly access-token cookie (15 minutes by default, `jwt.expiresIn`), an HttpOnly refresh-token cookie sent only to `/api/auth/refresh` (`jwt.refreshExpiresIn`, 30 days) and a readable CSRF cookie, all `SameSite=Strict` and `Secure` over HTTPS. No token is ever in a response body or in `localStorage`, so an injected script can't steal one. On a 401 the page renews the session once, then goes back to `/login`. Logout deletes the cookies; the tokens are not stored server-side, so a copied one stays valid until it expires.
