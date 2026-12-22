@@ -235,6 +235,7 @@ func addServices(router *gin.Engine, b *backend) {
 	addRoutes(authGroup, b.getMeRoutes())
 	addRoutes(authGroup, b.getEmployeeRoutes())
 	addRoutes(authGroup, b.getFormerRoutes())
+	addRoutes(authGroup, b.getOfficeRoutes())
 
 	// called by the claude hooks on this machine, not by the browser: no
 	// session cookie or CSRF token, the hook token instead

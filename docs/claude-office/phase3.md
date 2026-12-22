@@ -25,8 +25,10 @@ hooks 設定檔多一個 `PermissionRequest`，和其他事件分開：
 
 ```json
 {"type": "command", "timeout": 610,
- "command": "curl -s -m 600 -X POST --data-binary @- -H 'Content-Type: application/json' -H \"X-Claufice-Employee: $CLAUFICE_EMPLOYEE\" -H \"X-Claufice-Token: $CLAUFICE_HOOK_TOKEN\" http://127.0.0.1:<port>/internal/hooks/permission || true"}
+ "command": "curl -s -f -m 600 -X POST --data-binary @- -H 'Content-Type: application/json' -H \"X-Claufice-Employee: $CLAUFICE_EMPLOYEE\" -H \"X-Claufice-Token: $CLAUFICE_HOOK_TOKEN\" http://127.0.0.1:<port>/internal/hooks/permission || true"}
 ```
+
+`-f`：後端回錯誤（403、404……）時 curl 不印出回應內容，不會被 claude 當成 hook 的輸出。matcher 是 `*`。
 
 `|| true`：後端沒開、連線中斷時 hook 也正常結束、沒有輸出，對話框留在終端機。已經在上班的員工要重新啟動一次才會用到新的設定。
 

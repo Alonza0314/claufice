@@ -32,6 +32,7 @@ office:
   claudePath: "claude"                # the claude CLI, looked up in PATH
   tmuxPath: "tmux"
   tmuxSocket: "claufice"              # tmux -L name, apart from your own tmux
+  maxActive: 0                        # how many employees may be at work at once; 0 = no limit
 
 logger:
   level: "info"

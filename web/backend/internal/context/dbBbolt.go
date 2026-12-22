@@ -2,6 +2,7 @@ package context
 
 import (
 	"backend/model"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -14,6 +15,9 @@ import (
 var (
 	employeesBucket = []byte("employees")
 	formerBucket    = []byte("former")
+	// eventsBucket is the activity log, keyed by the id as 8 big-endian
+	// bytes (bbolt keeps keys sorted: oldest first)
+	eventsBucket = []byte("events")
 )
 
 type bboltDb struct {
@@ -31,7 +35,7 @@ func newBboltDb(dbPath string) (*bboltDb, error) {
 	}
 
 	if err := db.Update(func(tx *bbolt.Tx) error {
-		for _, name := range [][]byte{employeesBucket, formerBucket} {
+		for _, name := range [][]byte{employeesBucket, formerBucket, eventsBucket} {
 			if _, err := tx.CreateBucketIfNotExists(name); err != nil {
 				return err
 			}
@@ -231,4 +235,59 @@ func (b *bboltDb) RehireEmployee(formerID string, e *model.Employee) error {
 		}
 		return employees.Put([]byte(e.ID), data)
 	})
+}
+
+func eventKey(id int64) []byte {
+	key := make([]byte, 8)
+	binary.BigEndian.PutUint64(key, uint64(id))
+	return key
+}
+
+func (b *bboltDb) AddEvent(ev *model.ActivityEvent, keep int) error {
+	return b.db.Update(func(tx *bbolt.Tx) error {
+		bucket := tx.Bucket(eventsBucket)
+		seq, err := bucket.NextSequence()
+		if err != nil {
+			return err
+		}
+		ev.ID = int64(seq)
+		data, err := json.Marshal(ev)
+		if err != nil {
+			return err
+		}
+		if err := bucket.Put(eventKey(ev.ID), data); err != nil {
+			return err
+		}
+		// the oldest beyond keep go: walk back from the newest
+		var old [][]byte
+		c := bucket.Cursor()
+		n := 0
+		for k, _ := c.Last(); k != nil; k, _ = c.Prev() {
+			if n++; n > keep {
+				old = append(old, append([]byte(nil), k...))
+			}
+		}
+		for _, k := range old {
+			if err := bucket.Delete(k); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (b *bboltDb) ListEvents(limit int) ([]*model.ActivityEvent, error) {
+	list := []*model.ActivityEvent{}
+	err := b.db.View(func(tx *bbolt.Tx) error {
+		c := tx.Bucket(eventsBucket).Cursor()
+		for k, data := c.Last(); k != nil && len(list) < limit; k, data = c.Prev() {
+			var ev model.ActivityEvent
+			if err := json.Unmarshal(data, &ev); err != nil {
+				return err
+			}
+			list = append(list, &ev)
+		}
+		return nil
+	})
+	return list, err
 }

@@ -41,6 +41,12 @@ type DbIf interface {
 	// one transaction: ErrNotFound if there is no such former employee,
 	// ErrExists if e.ID is taken
 	RehireEmployee(formerID string, e *model.Employee) error
+
+	// AddEvent stores ev in the activity log under the next id (set in
+	// ev.ID), then keeps only the newest keep events
+	AddEvent(ev *model.ActivityEvent, keep int) error
+	// ListEvents is the newest limit events, newest first
+	ListEvents(limit int) ([]*model.ActivityEvent, error)
 }
 
 func newDb(dbType, dbPath string) (DbIf, error) {
