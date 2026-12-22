@@ -1,6 +1,7 @@
 import LoginPage from './page/login/LoginPage'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import OfficePage from './page/office/OfficePage'
+import FormerPage from './page/former/FormerPage'
 import { hasSession } from './auth/session'
 import { lazy, Suspense } from 'react'
 import OfficeProvider from './office/OfficeProvider'
@@ -30,6 +31,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<SignedIn />}>
         <Route path="/" element={<OfficePage />} />
+        <Route path="/former" element={<FormerPage />} />
         <Route
           path="/employees/:id"
           element={(

@@ -1,0 +1,373 @@
+/* the seat's 管理 card, and the profile / dismiss dialogs */
+
+.manage {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.action button,
+.actionPair button {
+  width: 100%;
+}
+
+.actionPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.actionHint {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+/* the danger zone: set apart by a dashed rule and a red tint */
+.danger {
+  padding: 0.75rem 0.8rem 0.8rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed color-mix(in srgb, var(--color-status-error) 55%, transparent);
+  background: color-mix(in srgb, var(--color-status-error) 6%, transparent);
+}
+
+.dangerTitle {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #b84a4a;
+}
+
+.dangerTitle::before {
+  content: '// ';
+  opacity: 0.7;
+}
+
+.dangerRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dangerText {
+  flex: 1;
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.dangerText code {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.dangerRow button {
+  flex: none;
+}
+
+/* --- dialogs --- */
+
+.form {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.optional {
+  margin-left: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.fileTag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 6px;
+  background: var(--color-primary-light);
+  color: var(--color-text-secondary);
+}
+
+.input {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.7rem 0.9rem;
+  font: inherit;
+  font-size: 0.98rem;
+  color: var(--color-text-primary);
+  background: #fff;
+  transition: border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.75;
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary-dark);
+  box-shadow: 0 0 0 4px rgba(140, 200, 217, 0.35);
+}
+
+.input:disabled {
+  background: var(--color-background);
+}
+
+.textarea {
+  min-height: 18rem;
+  max-height: 60vh;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.inputInvalid,
+.inputInvalid:hover,
+.inputInvalid:focus {
+  border-color: var(--color-status-error);
+  box-shadow: 0 0 0 4px rgba(229, 115, 115, 0.18);
+}
+
+.hintRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hint {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.hint code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.counter {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.counterOver {
+  color: #b84a4a;
+  font-weight: 700;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.errorText {
+  margin: 0;
+  color: #b84a4a;
+  font-weight: 600;
+}
+
+.text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+.saved {
+  display: grid;
+  gap: 1rem;
+}
+
+.savedLead {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.okMark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  color: #fff;
+  background: var(--color-status-working);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-status-working) 60%, transparent);
+}
+
+/* dismiss */
+.dismiss {
+  display: grid;
+  gap: 1rem;
+}
+
+.dismissWho {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.dismissName {
+  margin: 0 0 0.15rem;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-weight: 800;
+  font-size: 1.02rem;
+  color: var(--color-text-primary);
+}
+
+.dismissRole {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.monoSmall {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.warning {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-md);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #7a5a14;
+  background: color-mix(in srgb, var(--color-status-waiting) 18%, #fff);
+  border: 1px solid color-mix(in srgb, var(--color-status-waiting) 60%, transparent);
+}
+
+.warningMark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--color-status-waiting);
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.steps strong {
+  color: var(--color-text-primary);
+}
+
+.pathLine {
+  display: block;
+  margin-top: 0.3rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-ink-deep);
+  color: var(--color-primary-light);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .hintRow {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .dialogActions {
+    flex-direction: column-reverse;
+  }
+
+  .dialogActions button {
+    width: 100%;
+  }
+}

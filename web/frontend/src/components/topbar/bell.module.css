@@ -269,3 +269,13 @@
   82% { transform: rotate(8deg); }
   90% { transform: rotate(-4deg); }
 }
+
+.itemRole {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

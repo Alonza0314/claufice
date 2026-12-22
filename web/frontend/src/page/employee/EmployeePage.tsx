@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import TopBar from '../../components/topbar/TopBar'
 import Button from '../../components/button/button'
 import Avatar from '../../components/avatar/Avatar'
@@ -7,6 +7,7 @@ import { StatusPill } from '../../components/employeeStatus/EmployeeStatus'
 import { deriveStatus } from '../../components/employeeStatus/status'
 import NotificationContainer from '../../components/notifications/NotificationContainer'
 import { useNotifications } from '../../hooks/useNotifications'
+import { routeNotice, useRouteNotice } from '../../hooks/useRouteNotice'
 import { api, extractErrorMessage } from '../../apiClient'
 import type { Employee } from '../../api'
 import { useOffice } from '../../office/officeContext'
@@ -15,6 +16,9 @@ import TerminalPanel from './TerminalPanel'
 import AttentionBanner from './AttentionBanner'
 import Roster from './Roster'
 import InfoPanel, { type ConnectionState } from './InfoPanel'
+import ManagePanel, { type SeatAction } from './ManagePanel'
+import DismissDialog from './DismissDialog'
+import ProfileDialog from './ProfileDialog'
 import styles from './employee-page.module.css'
 
 export default function EmployeePage() {
@@ -24,7 +28,10 @@ export default function EmployeePage() {
 }
 
 function EmployeeSeat({ id }: { id: string }) {
+  const navigate = useNavigate()
   const { errors, successes, addError, addSuccess, removeNotification } = useNotifications()
+  // e.g. "已重新聘用" from the former employees page
+  useRouteNotice(addSuccess, addError)
   // the shared office watcher keeps every employee fresh (every 3 s)
   const { employees, refresh } = useOffice()
   const listed = employees.find((person) => person.id === id) ?? null
@@ -32,7 +39,10 @@ function EmployeeSeat({ id }: { id: string }) {
   // employee before the watcher's next read
   const [fetched, setFetched] = useState<Employee | null>(null)
   const [notFound, setNotFound] = useState(false)
-  const [starting, setStarting] = useState(false)
+  // the one management request running now (start, stop, ...)
+  const [busy, setBusy] = useState<SeatAction | null>(null)
+  const [dismissOpen, setDismissOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
   // bumped on every start, so the terminal attaches to the new session
   const [starts, setStarts] = useState(0)
   const [terminalConnection, setTerminalConnection] = useState<ConnectionState>('connecting')
@@ -65,7 +75,8 @@ function EmployeeSeat({ id }: { id: string }) {
   }, [refresh])
 
   async function handleStart() {
-    setStarting(true)
+    if (busy) return
+    setBusy('start')
     try {
       const response = await api.startEmployee(id)
       setFetched(response.data)
@@ -76,18 +87,94 @@ function EmployeeSeat({ id }: { id: string }) {
       addError(extractErrorMessage(error, '上班失敗'))
       await refresh()
     } finally {
-      setStarting(false)
+      setBusy(null)
     }
   }
+
+  async function handleInterrupt() {
+    if (busy) return
+    setBusy('interrupt')
+    try {
+      await api.interruptEmployee(id)
+      addSuccess('已送出 Esc，他會停下目前的工作')
+    } catch (error: unknown) {
+      addError(extractErrorMessage(error, '中斷失敗'))
+    } finally {
+      await refresh()
+      setBusy(null)
+    }
+  }
+
+  // stop, then start again on the same conversation; the terminal attaches
+  // to the new session (starts, same as the start button)
+  async function handleRestart() {
+    if (busy) return
+    setBusy('restart')
+    try {
+      const response = await api.restartEmployee(id)
+      setFetched(response.data)
+      await refresh()
+      setStarts((count) => count + 1)
+      addSuccess('重新啟動了，接續同一段對話')
+    } catch (error: unknown) {
+      addError(extractErrorMessage(error, '重新啟動失敗'))
+      await refresh()
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  // can take a few seconds: claude is asked to quit before the session is killed
+  async function handleStop() {
+    if (busy) return
+    setBusy('stop')
+    try {
+      const response = await api.stopEmployee(id)
+      setFetched(response.data)
+      addSuccess('下班了')
+    } catch (error: unknown) {
+      addError(extractErrorMessage(error, '下班失敗'))
+    } finally {
+      await refresh()
+      setBusy(null)
+    }
+  }
+
+  async function handleDismiss() {
+    if (busy) return
+    const name = employee?.name ?? id
+    setBusy('dismiss')
+    try {
+      const response = await api.dismissEmployee(id)
+      setDismissOpen(false)
+      void refresh()
+      navigate('/former', {
+        state: routeNotice(`已解僱 ${name}，資料夾在 ~/office/.former/${response.data.id}`),
+      })
+    } catch (error: unknown) {
+      addError(extractErrorMessage(error, '解僱失敗'))
+      await refresh()
+      setBusy(null)
+    }
+  }
+
+  const handleProfileSaved = useCallback((name: string) => {
+    addSuccess(`已儲存 ${name} 的資料`)
+    void refresh()
+    // the header reads `fetched` until the watcher's next read lists the new name
+    setFetched((current) => (current ? { ...current, name } : current))
+  }, [addSuccess, refresh])
 
   const running = employee?.running ?? false
   const info = employee
     ? deriveStatus(employee)
-    : deriveStatus({ running: false, lastEvent: '', lastEventDetail: '', lastEventMessage: '' })
+    : deriveStatus({ running: false, onDuty: false, lastEvent: '', lastEventDetail: '', lastEventMessage: '' })
   const needsYou = employee !== null && info.attention
+  // ended on its own (意外結束): starting again picks the conversation up
+  const crashed = employee !== null && !running && info.key === 'error'
   const startButton = (
-    <Button onClick={handleStart} disabled={starting}>
-      {starting ? '啟動中…' : '上班'}
+    <Button onClick={handleStart} disabled={busy !== null}>
+      {busy === 'start' ? '啟動中…' : crashed ? '重新上班' : '上班'}
     </Button>
   )
   const infoPanel = (
@@ -95,7 +182,19 @@ function EmployeeSeat({ id }: { id: string }) {
       id={id}
       employee={employee}
       terminal={terminalConnection}
-      startButton={startButton}
+      onEdit={() => setEditOpen(true)}
+      manage={(
+        <ManagePanel
+          employee={employee}
+          status={info}
+          busy={busy}
+          startButton={startButton}
+          onInterrupt={handleInterrupt}
+          onRestart={handleRestart}
+          onStop={handleStop}
+          onDismiss={() => setDismissOpen(true)}
+        />
+      )}
     />
   )
 
@@ -137,6 +236,7 @@ function EmployeeSeat({ id }: { id: string }) {
                 <div className={styles.identityText}>
                   <div className={styles.nameRow}>
                     <h1 className={styles.name}>{employee?.name ?? '載入中…'}</h1>
+                    {employee?.title && <span className={styles.role}>{employee.title}</span>}
                     {employee && <StatusPill status={info.key} label={info.label} />}
                   </div>
                   <p className={styles.sub}>
@@ -175,6 +275,27 @@ function EmployeeSeat({ id }: { id: string }) {
             {infoPanel}
           </aside>
         </div>
+      )}
+
+      {employee && dismissOpen && (
+        <DismissDialog
+          employee={employee}
+          status={info}
+          dismissing={busy === 'dismiss'}
+          onConfirm={handleDismiss}
+          onClose={() => setDismissOpen(false)}
+        />
+      )}
+
+      {editOpen && (
+        <ProfileDialog
+          id={id}
+          running={running}
+          onClose={() => setEditOpen(false)}
+          onSaved={handleProfileSaved}
+          onRestart={handleRestart}
+          onError={addError}
+        />
       )}
     </div>
   )

@@ -28,12 +28,13 @@ function DeskCard({ employee, now, index }: { employee: Employee, now: number, i
       <Link
         className={`${styles.desk} ${styles[status.key]}`}
         to={`/employees/${encodeURIComponent(employee.id)}`}
-        aria-label={`${employee.name}，${status.label}：${status.detail}`}
+        aria-label={`${employee.name}${employee.title ? `（${employee.title}）` : ''}，${status.label}：${status.detail}`}
       >
         <div className={styles.deskTop}>
           <Avatar status={status.key} size={64} />
           <div className={styles.who}>
             <span className={styles.name}>{employee.name}</span>
+            {employee.title && <span className={styles.role}>{employee.title}</span>}
             <span className={styles.folder}>~/office/{employee.id}</span>
             <StatusPill status={status.key} label={status.label} size="sm" />
           </div>
@@ -94,7 +95,8 @@ export default function OfficePage() {
 
   const statuses = (employees ?? []).map((employee) => deriveStatus(employee).key)
   const total = statuses.length
-  const onDuty = statuses.filter((key) => key !== 'offline').length
+  // a session that ended on its own (意外結束) is not at work
+  const onDuty = (employees ?? []).filter((employee) => employee.running).length
   const working = statuses.filter((key) => key === 'working').length
   const needsYou = attention.length
   const failed = attention.filter((employee) => deriveStatus(employee).key === 'error').length

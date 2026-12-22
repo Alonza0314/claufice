@@ -41,7 +41,7 @@ export default function Roster({ currentId }: RosterProps) {
                   to={`/employees/${encodeURIComponent(person.id)}`}
                   className={`${styles.item} ${active ? styles.active : ''} ${info.attention ? styles[info.key] : ''}`}
                   aria-current={active ? 'page' : undefined}
-                  title={`${person.name}（${info.label}：${info.detail}）`}
+                  title={`${person.name}${person.title ? `・${person.title}` : ''}（${info.label}：${info.detail}）`}
                 >
                   <span className={styles.avatar}>
                     <Avatar status={info.key} size={34} />
@@ -49,6 +49,7 @@ export default function Roster({ currentId }: RosterProps) {
                   </span>
                   <span className={styles.text}>
                     <span className={styles.name}>{person.name}</span>
+                    {person.title && <span className={styles.role}>{person.title}</span>}
                     <span className={styles.folder}>{person.id}</span>
                   </span>
                   <span className={styles.pill}>

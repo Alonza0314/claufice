@@ -114,6 +114,7 @@ export default function AttentionBell() {
                       <span className={styles.itemText}>
                         <span className={styles.itemTop}>
                           <span className={styles.itemName}>{employee.name}</span>
+                          {employee.title && <span className={styles.itemRole}>{employee.title}</span>}
                           <span className={styles.itemLabel}>{status.label}</span>
                         </span>
                         <span className={styles.itemDetail}>{status.detail}</span>
