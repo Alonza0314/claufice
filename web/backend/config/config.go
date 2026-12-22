@@ -12,9 +12,7 @@ type BackendIE struct {
 	Username string `yaml:"username" valid:"required"`
 	Password string `yaml:"password" valid:"required"`
 
-	// Listen is the address to bind; empty: DefaultListen (127.0.0.1)
-	Listen string `yaml:"listen"`
-	Port   int    `yaml:"port" valid:"required"`
+	Port int `yaml:"port" valid:"required"`
 
 	JWT JWTIE `yaml:"jwt" valid:"required"`
 
@@ -93,18 +91,6 @@ func (j JWTIE) RefreshLifetime() time.Duration {
 		return j.RefreshExpiresIn
 	}
 	return DefaultRefreshExpiresIn
-}
-
-// DefaultListen is the address the backend binds when backend.listen is
-// not set.
-const DefaultListen = "127.0.0.1"
-
-// ListenAddr is Listen, or DefaultListen when not set.
-func (b BackendIE) ListenAddr() string {
-	if b.Listen != "" {
-		return b.Listen
-	}
-	return DefaultListen
 }
 
 // OfficeIE configures the office: where the employees' folders live and how

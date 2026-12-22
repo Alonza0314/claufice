@@ -119,16 +119,8 @@ func TestHookSettingsAndToken(t *testing.T) {
 }
 
 func TestHookURL(t *testing.T) {
-	for listen, want := range map[string]string{
-		"127.0.0.1": "http://127.0.0.1:8888/internal/hooks",
-		"0.0.0.0":   "http://127.0.0.1:8888/internal/hooks",
-		"":          "http://127.0.0.1:8888/internal/hooks",
-		"10.0.0.5":  "http://10.0.0.5:8888/internal/hooks",
-		"::1":       "http://[::1]:8888/internal/hooks",
-	} {
-		if got := hookURL(listen, 8888); got != want {
-			t.Errorf("hookURL(%q) = %q, want %q", listen, got, want)
-		}
+	if got, want := hookURL(8888), "http://127.0.0.1:8888/internal/hooks"; got != want {
+		t.Errorf("hookURL(8888) = %q, want %q", got, want)
 	}
 }
 

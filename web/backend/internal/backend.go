@@ -9,12 +9,10 @@ import (
 	"backend/logger"
 	"context"
 	"fmt"
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"time"
 
 	loggergo "github.com/Alonza0314/logger-go/v2"
@@ -34,8 +32,7 @@ type backend struct {
 	username string
 	password string
 
-	listen string
-	port   int
+	port int
 
 	jwt
 
@@ -78,8 +75,7 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 		username: config.Backend.Username,
 		password: config.Backend.Password,
 
-		listen: config.Backend.ListenAddr(),
-		port:   config.Backend.Port,
+		port: config.Backend.Port,
 
 		jwt: jwt{
 			secret:    config.Backend.JWT.Secret,
@@ -100,7 +96,7 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 			JwtRefreshExpiresIn: config.Backend.JWT.RefreshLifetime(),
 
 			Office:  office,
-			HookURL: hookURL(config.Backend.ListenAddr(), config.Backend.Port),
+			HookURL: hookURL(config.Backend.Port),
 			Runner:  runner.NewTmux(office.TmuxPath, office.TmuxSocket),
 
 			SystemContext: sysCtx,
@@ -160,7 +156,7 @@ func (b *backend) Start() {
 	b.BckLog.Infoln("Starting backend server...")
 
 	b.server = &http.Server{
-		Addr:    net.JoinHostPort(b.listen, strconv.Itoa(b.port)),
+		Addr:    ":" + strconv.Itoa(b.port),
 		Handler: b.router,
 	}
 
@@ -191,16 +187,10 @@ func (b *backend) Stop() {
 	b.Processor.Release()
 }
 
-// hookURL is where the claude hooks reach the backend: loopback when it
-// listens on every address (or loopback), else the listen address itself.
-func hookURL(listen string, port int) string {
-	host := listen
-	switch listen {
-	case "", "0.0.0.0", "::", "[::]", "localhost":
-		host = "127.0.0.1"
-	}
-	host = strings.Trim(host, "[]")
-	return "http://" + net.JoinHostPort(host, strconv.Itoa(port)) + constant.INTERNAL_PREFIX + "/hooks"
+// hookURL is where the claude hooks reach the backend. The backend listens
+// on every address, so loopback always reaches it.
+func hookURL(port int) string {
+	return "http://127.0.0.1:" + strconv.Itoa(port) + constant.INTERNAL_PREFIX + "/hooks"
 }
 
 func addServices(router *gin.Engine, b *backend) {

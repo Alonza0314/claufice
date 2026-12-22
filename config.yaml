@@ -2,8 +2,7 @@ backend:
   username: "admin"
   password: "0000"
 
-  listen: "127.0.0.1"   # the address to bind; missing: 127.0.0.1
-  port: 8888
+  port: 8889
 
   jwt:
     secret: "claufice"

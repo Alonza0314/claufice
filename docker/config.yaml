@@ -2,7 +2,6 @@ backend:
   username: "admin"
   password: "0000"
 
-  listen: "0.0.0.0"   # the address to bind; missing: 127.0.0.1
   port: 8888
 
   jwt:
