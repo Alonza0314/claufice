@@ -16,6 +16,8 @@ type Employee struct {
 	ID string `json:"id"`
 	// Name is the display name, 1–40 characters
 	Name string `json:"name"`
+	// Title is the job title shown on the seat, at most 40 characters
+	Title string `json:"title"`
 	// PermissionMode is manual, acceptEdits or plan
 	PermissionMode string `json:"permissionMode"`
 	// SessionID is the current claude session ID; "" before the first start
@@ -30,13 +32,17 @@ type Employee struct {
 	// LastEventMessage is the message of a Notification, else ""
 	LastEventMessage string    `json:"lastEventMessage"`
 	LastEventAt      time.Time `json:"lastEventAt"`
-	CreatedAt        time.Time `json:"createdAt"`
+	// OnDuty is whether the employee should be at work: set by start,
+	// cleared by stop, dismiss and claude ending on its own
+	OnDuty    bool      `json:"onDuty"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 // ResponseEmployee is the Employee schema of web/openapi.yaml.
 type ResponseEmployee struct {
 	ID             string `json:"id"`
 	Name           string `json:"name"`
+	Title          string `json:"title"`
 	PermissionMode string `json:"permissionMode"`
 	SessionID      string `json:"sessionId"`
 	LastEvent      string `json:"lastEvent"`
@@ -46,7 +52,10 @@ type ResponseEmployee struct {
 	LastEventAt      *time.Time `json:"lastEventAt,omitempty"`
 	// Running is whether the tmux session exists right now (asked from
 	// tmux, never stored)
-	Running   bool      `json:"running"`
+	Running bool `json:"running"`
+	// OnDuty: see Employee. OnDuty without Running means claude ended
+	// unexpectedly
+	OnDuty    bool      `json:"onDuty"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -55,12 +64,14 @@ func NewResponseEmployee(e *Employee, running bool) ResponseEmployee {
 	r := ResponseEmployee{
 		ID:               e.ID,
 		Name:             e.Name,
+		Title:            e.Title,
 		PermissionMode:   e.PermissionMode,
 		SessionID:        e.SessionID,
 		LastEvent:        e.LastEvent,
 		LastEventDetail:  e.LastEventDetail,
 		LastEventMessage: e.LastEventMessage,
 		Running:          running,
+		OnDuty:           e.OnDuty,
 		CreatedAt:        e.CreatedAt,
 	}
 	if !e.LastEventAt.IsZero() {

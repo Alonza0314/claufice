@@ -473,7 +473,8 @@ paths:
         Deletes the folder for good. `confirm` must be the employee's folder
         name (employeeId). With `purgeTranscripts`, also deletes claude's
         transcripts of that folder (`~/.claude/projects/<folder path>`); refused
-        (409) while a current employee uses the same folder name.
+        (409) while a current employee or another former employee uses the same
+        folder name (they share those transcripts).
       operationId: deleteFormer
       security: [ { cookieAuth: [] } ]
       requestBody:
@@ -494,7 +495,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Transcripts are shared with a current employee
+          description: Transcripts are shared with a current or another former employee
           content:
             application/json:
               schema:

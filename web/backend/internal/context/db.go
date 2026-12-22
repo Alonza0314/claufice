@@ -25,6 +25,22 @@ type DbIf interface {
 	// all in one transaction (ErrNotFound if there is none; update's error
 	// aborts without storing)
 	UpdateEmployee(id string, update func(e *model.Employee) error) (*model.Employee, error)
+
+	// GetFormer is the former employee id, or ErrNotFound
+	GetFormer(id string) (*model.Former, error)
+	// ListFormer is every former employee, in no particular order
+	ListFormer() ([]*model.Former, error)
+	// DeleteFormer deletes the former employee id (ErrNotFound if there is
+	// none)
+	DeleteFormer(id string) error
+	// DismissEmployee deletes the employee f.EmployeeID and stores f, in one
+	// transaction: ErrNotFound if there is no such employee, ErrExists if
+	// f.ID is taken
+	DismissEmployee(f *model.Former) error
+	// RehireEmployee deletes the former employee formerID and stores e, in
+	// one transaction: ErrNotFound if there is no such former employee,
+	// ErrExists if e.ID is taken
+	RehireEmployee(formerID string, e *model.Employee) error
 }
 
 func newDb(dbType, dbPath string) (DbIf, error) {

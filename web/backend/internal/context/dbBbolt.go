@@ -11,7 +11,10 @@ import (
 	"go.etcd.io/bbolt"
 )
 
-var employeesBucket = []byte("employees")
+var (
+	employeesBucket = []byte("employees")
+	formerBucket    = []byte("former")
+)
 
 type bboltDb struct {
 	db *bbolt.DB
@@ -28,8 +31,12 @@ func newBboltDb(dbPath string) (*bboltDb, error) {
 	}
 
 	if err := db.Update(func(tx *bbolt.Tx) error {
-		_, err := tx.CreateBucketIfNotExists(employeesBucket)
-		return err
+		for _, name := range [][]byte{employeesBucket, formerBucket} {
+			if _, err := tx.CreateBucketIfNotExists(name); err != nil {
+				return err
+			}
+		}
+		return nil
 	}); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("failed to create buckets: %v", err)
@@ -137,4 +144,91 @@ func (b *bboltDb) UpdateEmployee(id string, update func(e *model.Employee) error
 		return nil, err
 	}
 	return e, nil
+}
+
+func decodeFormer(data []byte) (*model.Former, error) {
+	var f model.Former
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, err
+	}
+	return &f, nil
+}
+
+func (b *bboltDb) GetFormer(id string) (*model.Former, error) {
+	var f *model.Former
+	err := b.db.View(func(tx *bbolt.Tx) error {
+		data := tx.Bucket(formerBucket).Get([]byte(id))
+		if data == nil {
+			return ErrNotFound
+		}
+		var err error
+		f, err = decodeFormer(data)
+		return err
+	})
+	return f, err
+}
+
+func (b *bboltDb) ListFormer() ([]*model.Former, error) {
+	list := []*model.Former{}
+	err := b.db.View(func(tx *bbolt.Tx) error {
+		return tx.Bucket(formerBucket).ForEach(func(_, data []byte) error {
+			f, err := decodeFormer(data)
+			if err != nil {
+				return err
+			}
+			list = append(list, f)
+			return nil
+		})
+	})
+	return list, err
+}
+
+func (b *bboltDb) DeleteFormer(id string) error {
+	return b.db.Update(func(tx *bbolt.Tx) error {
+		bucket := tx.Bucket(formerBucket)
+		if bucket.Get([]byte(id)) == nil {
+			return ErrNotFound
+		}
+		return bucket.Delete([]byte(id))
+	})
+}
+
+func (b *bboltDb) DismissEmployee(f *model.Former) error {
+	data, err := json.Marshal(f)
+	if err != nil {
+		return err
+	}
+	return b.db.Update(func(tx *bbolt.Tx) error {
+		employees, former := tx.Bucket(employeesBucket), tx.Bucket(formerBucket)
+		if employees.Get([]byte(f.EmployeeID)) == nil {
+			return ErrNotFound
+		}
+		if former.Get([]byte(f.ID)) != nil {
+			return ErrExists
+		}
+		if err := employees.Delete([]byte(f.EmployeeID)); err != nil {
+			return err
+		}
+		return former.Put([]byte(f.ID), data)
+	})
+}
+
+func (b *bboltDb) RehireEmployee(formerID string, e *model.Employee) error {
+	data, err := encodeEmployee(e)
+	if err != nil {
+		return err
+	}
+	return b.db.Update(func(tx *bbolt.Tx) error {
+		employees, former := tx.Bucket(employeesBucket), tx.Bucket(formerBucket)
+		if former.Get([]byte(formerID)) == nil {
+			return ErrNotFound
+		}
+		if employees.Get([]byte(e.ID)) != nil {
+			return ErrExists
+		}
+		if err := former.Delete([]byte(formerID)); err != nil {
+			return err
+		}
+		return employees.Put([]byte(e.ID), data)
+	})
 }

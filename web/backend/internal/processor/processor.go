@@ -59,6 +59,7 @@ func NewProcessor(ie *ProcessorIE) *Processor {
 			hookURL: ie.HookURL,
 			runner:  ie.Runner,
 			mu:      &sync.Mutex{},
+			stop:    DefaultStopTimings,
 		},
 
 		SystemContext: ie.SystemContext,

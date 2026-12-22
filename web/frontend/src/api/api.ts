@@ -191,7 +191,7 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
-         * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+         * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
          * @summary Delete for good
          * @param {string} formerId The former employee\&#39;s folder name under .former
          * @param {DeleteFormerRequest} deleteFormerRequest 
@@ -810,7 +810,7 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+         * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
          * @summary Delete for good
          * @param {string} formerId The former employee\&#39;s folder name under .former
          * @param {DeleteFormerRequest} deleteFormerRequest 
@@ -1047,7 +1047,7 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.createEmployee(createEmployeeRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+         * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
          * @summary Delete for good
          * @param {string} formerId The former employee\&#39;s folder name under .former
          * @param {DeleteFormerRequest} deleteFormerRequest 
@@ -1232,7 +1232,7 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
-     * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+     * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
      * @summary Delete for good
      * @param {string} formerId The former employee\&#39;s folder name under .former
      * @param {DeleteFormerRequest} deleteFormerRequest 

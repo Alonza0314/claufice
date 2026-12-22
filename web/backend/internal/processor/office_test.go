@@ -50,3 +50,29 @@ func TestTranscriptPathFor(t *testing.T) {
 		}
 	}
 }
+
+func TestDirectChild(t *testing.T) {
+	for _, ok := range []string{"a", "bob-20260101-000000", ".former"} {
+		if path, good := directChild("/r/.former", ok); !good || path != "/r/.former/"+ok {
+			t.Errorf("%q refused (%s)", ok, path)
+		}
+	}
+	for _, bad := range []string{"", ".", "..", "../x", "a/b", "/abs", "a/..", "x/../../y"} {
+		if path, good := directChild("/r/.former", bad); good {
+			t.Errorf("%q accepted: %s", bad, path)
+		}
+	}
+}
+
+func TestValidFormerID(t *testing.T) {
+	for _, ok := range []string{"bob-20261222-093000", "a-b-20261222-093000", strings.Repeat("a", 40) + "-20261222-093000"} {
+		if !ValidFormerID(ok) {
+			t.Errorf("%q refused", ok)
+		}
+	}
+	for _, bad := range []string{"bob", "bob-2026122-093000", "-bob-20261222-093000", "../bob-20261222-093000", ".former-20261222-093000", "Bob-20261222-093000", strings.Repeat("a", 41) + "-20261222-093000", "bob-20261222-093000\n"} {
+		if ValidFormerID(bad) {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}

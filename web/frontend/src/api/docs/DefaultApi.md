@@ -83,7 +83,7 @@ const { status, data } = await apiInstance.createEmployee(
 # **deleteFormer**
 > deleteFormer(deleteFormerRequest)
 
-Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee uses the same folder name. 
+Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
 
 ### Example
 
@@ -136,7 +136,7 @@ void (empty response body)
 |**401** | Not signed in, or the session expired |  -  |
 |**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
 |**404** | No such employee |  -  |
-|**409** | Transcripts are shared with a current employee |  -  |
+|**409** | Transcripts are shared with a current or another former employee |  -  |
 |**500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
