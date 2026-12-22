@@ -1,7 +1,7 @@
 import type { Employee } from '../../api'
 
 // The five statuses an employee shows, derived from whether their tmux
-// session runs and the last claude hook event the backend stored (with its
+// session runs (and whether they should be at work: onDuty) and the last claude hook event the backend stored (with its
 // detail: the notification_type of a Notification, the tool of a
 // PreToolUse / PostToolUse; and the Notification's message).
 
@@ -17,7 +17,7 @@ export interface EmployeeStatusInfo {
   attention: boolean
 }
 
-export type StatusFields = Pick<Employee, 'running' | 'lastEvent' | 'lastEventDetail' | 'lastEventMessage'>
+export type StatusFields = Pick<Employee, 'running' | 'onDuty' | 'lastEvent' | 'lastEventDetail' | 'lastEventMessage'>
 
 function make(key: StatusKey, label: string, detail: string): EmployeeStatusInfo {
   return { key, label, detail, attention: key === 'waiting' || key === 'error' }
@@ -27,7 +27,11 @@ export function deriveStatus(employee: StatusFields): EmployeeStatusInfo {
   const { running, lastEvent } = employee
   const detail = employee.lastEventDetail ?? ''
   const message = employee.lastEventMessage ?? ''
-  if (!running) return make('offline', '下班', '座位空著')
+  if (!running) {
+    // should be at work but the session is gone: claude ended on its own
+    if (employee.onDuty) return make('error', '意外結束', 'claude 沒有正常下班，按「重新上班」接續')
+    return make('offline', '下班', '座位空著')
+  }
 
   switch (lastEvent) {
     case '':

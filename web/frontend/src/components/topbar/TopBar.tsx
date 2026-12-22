@@ -53,6 +53,9 @@ export default function TopBar({ children }: { children?: React.ReactNode }) {
           <NavLink to="/" end className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
             辦公室
           </NavLink>
+          <NavLink to="/former" className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
+            離職員工
+          </NavLink>
         </nav>
 
         <div className={styles.middle}>{children}</div>

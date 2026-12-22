@@ -404,6 +404,17 @@
   white-space: nowrap;
 }
 
+.role {
+  max-width: 100%;
+  margin-top: -0.1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .folder {
   max-width: 100%;
   margin-bottom: 0.25rem;

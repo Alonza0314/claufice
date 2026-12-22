@@ -8,7 +8,8 @@ import styles from './employee-page.module.css'
 export default function AttentionBanner({ employee, status }: { employee: Employee, status: EmployeeStatusInfo }) {
   const error = status.key === 'error'
   let hint = '在下方終端機回覆他'
-  if (error) hint = '看看終端機裡的錯誤訊息'
+  if (error && !employee.running) hint = '按「重新上班」接續上一段對話'
+  else if (error) hint = '看看終端機裡的錯誤訊息'
   else if (isTerminalPrompt(employee)) hint = '在下方終端機用方向鍵選擇、Enter 確認'
 
   return (

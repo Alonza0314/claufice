@@ -69,3 +69,17 @@ export function formatRelative(value?: string, now = Date.now()): string {
   const days = Math.round(hours / 24)
   return `${days} 天前`
 }
+
+// 512 B / 3.4 KB / 120 MB / 1.2 GB
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit += 1
+  }
+  if (unit === 0) return `${value} B`
+  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`
+}

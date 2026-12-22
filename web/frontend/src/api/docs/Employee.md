@@ -7,6 +7,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **string** | The folder name under office.root, also the tmux session name | [default to undefined]
 **name** | **string** |  | [default to undefined]
+**title** | **string** | The job title shown on the seat; empty if none | [default to undefined]
 **permissionMode** | [**PermissionMode**](PermissionMode.md) |  | [default to undefined]
 **sessionId** | **string** | The current claude session ID; empty before the first start | [default to undefined]
 **lastEvent** | **string** | The last hook event (SessionStart, Stop, ...); empty if none yet | [default to undefined]
@@ -14,6 +15,7 @@ Name | Type | Description | Notes
 **lastEventMessage** | **string** | The message of the last Notification (e.g. \&quot;Claude needs your permission to use Bash\&quot;); empty otherwise | [default to undefined]
 **lastEventAt** | **string** |  | [optional] [default to undefined]
 **running** | **boolean** | Whether the tmux session exists right now | [default to undefined]
+**onDuty** | **boolean** | Whether the employee should be at work: set by start, cleared by stop, dismiss and claude exiting on its own (SessionEnd, reason not \&quot;clear\&quot;). onDuty without running means claude ended unexpectedly; the backend starts every onDuty employee again when it starts.  | [default to undefined]
 **createdAt** | **string** |  | [default to undefined]
 
 ## Example
@@ -24,6 +26,7 @@ import { Employee } from './api';
 const instance: Employee = {
     id,
     name,
+    title,
     permissionMode,
     sessionId,
     lastEvent,
@@ -31,6 +34,7 @@ const instance: Employee = {
     lastEventMessage,
     lastEventAt,
     running,
+    onDuty,
     createdAt,
 };
 ```

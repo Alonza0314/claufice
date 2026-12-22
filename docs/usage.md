@@ -1,0 +1,92 @@
+# Using the office
+
+The web interface is in Traditional Chinese; the names of buttons and statuses below are given as they appear on screen.
+
+## Hiring (新增員工)
+
+Click **＋ 新增員工** in the top bar, or the empty desk at the end of the office grid. A new employee needs:
+
+| Field | |
+| - | - |
+| 名字 (name) | Shown on the desk, 1–40 characters. |
+| 資料夾名稱 (folder) | The folder `~/office/<folder>` the employee works in, and their id. Lowercase letters, digits and `-`, starting with a letter or digit, at most 40. Typing a Latin name suggests one. |
+| 權限 (permission mode) | How much the employee may do without asking you. |
+
+| Permission mode | claude's mode | Meaning |
+| - | - | - |
+| 每次詢問 | `manual` | Every action is asked first. |
+| 自動改檔案 | `acceptEdits` | File edits go through; running commands is asked. |
+| 只規劃 | `plan` | Only proposes a plan, changes nothing. |
+
+`bypassPermissions` is never offered.
+
+**建立並開始上班** creates the folder, starts the employee's claude session and opens their seat. There is no job template: tell the employee what their role is in the terminal, or write it into their job description (see [Editing an employee](#editing-an-employee)).
+
+The first time a session starts in a new folder, claude asks whether you trust it, and its default answer is *No, exit*. The office never answers for you: the seat shows a **等你確認** banner, and you choose *Yes, I trust this folder* in the terminal with the arrow keys and Enter.
+
+## The office (辦公室)
+
+The office page shows every employee as a desk: their avatar, name, title, folder, status and when they last did something. The panel next to the picture counts employees, who is on duty, who is working and who needs you. It refreshes every 3 seconds.
+
+## The seat (員工座位)
+
+Click a desk to sit at it. The middle of the seat is a live terminal attached to the employee's claude session: type, use the arrow keys and shortcuts, paste several lines at once. Several browser windows can show the same seat at once; they all see the same session.
+
+- The terminal reconnects by itself after a network drop or a page reload.
+- Closing the page only detaches from the session: the employee keeps working.
+- The left column lists the team; the right column shows the employee's details, connection and management actions.
+
+## Statuses
+
+| Status | When | Needs you |
+| - | - | - |
+| 工作中 | Working on your message or using a tool | |
+| 等你批准 | claude asks permission for an action | ✓ |
+| 有問題問你 | claude asks you a question (a picker in the terminal) | ✓ |
+| 等你回答 | A tool asks you for input | ✓ |
+| 等你確認 | First start in a new folder: the trust prompt | ✓ |
+| 有事找你 | Any other claude notification | ✓ |
+| 做完了 / 等你下一步 | Finished and waiting for your next message | |
+| 出錯 | The last turn failed | ✓ |
+| 意外結束 | claude ended without going off duty (crash, killed) | ✓ |
+| 下班 | Off duty: no session | |
+
+A status is always written out; its color only repeats it.
+
+## Notifications
+
+When an employee newly needs you (the ✓ rows above), the office tells you in every way it can:
+
+- **In-page notice** at the bottom right, with **前往處理** to open their seat. Not shown while you are already at that seat.
+- **Desktop notification**, when the office tab is in the background or you are on another page. Click it to open the seat. Turn desktop notifications on once from the bell (**開啟桌面通知**). Browsers only allow them on `https` or `localhost`: opened over `http://<LAN IP>` they are not available.
+- **Tab title**: `(2) Claude Office` while two employees need you.
+- **The bell** in the top bar lists who needs you, longest waiting first.
+- **At the seat**, a banner above the terminal says what the employee is waiting for, and the terminal takes the keyboard so you can answer right away.
+
+"Finished, waiting for your next message" does not notify.
+
+## Managing an employee (管理)
+
+The **管理** card at the seat:
+
+| Action | What happens |
+| - | - |
+| 上班 | Starts the session again and resumes the same conversation. After a crash it reads 重新上班. |
+| 中斷目前工作 | Sends Esc: the employee stops what it is doing; the session stays. |
+| 重新啟動 | Goes off duty and on duty again, resuming the conversation (e.g. after editing the job description). |
+| 下班 | Ends the session and keeps the conversation for next time. Takes up to about 6 seconds. |
+
+Employees who were on duty are started again when claufice starts (for instance after a reboot, when it runs as a service).
+
+### Editing an employee
+
+**編輯** on the employee's details card changes their name, their title (shown on the desk) and their job description. The job description is the employee's `~/office/<folder>/CLAUDE.md`: standing instructions, rules and context that claude reads when a session starts — restart the employee to apply a change.
+
+## Dismissing and rehiring (解僱、離職員工)
+
+**解僱**, in the danger zone of the 管理 card, ends the session and moves the folder to `~/office/.former/<folder>-<date>-<time>`. Nothing is deleted. The dialog warns you if the employee is in the middle of something.
+
+The **離職員工** page lists dismissed employees with their folder, dismissal date and size:
+
+- **重新聘用** moves the folder back to `~/office/<folder>` and starts the employee again with the same conversation. It is not possible while another employee uses that folder name.
+- **永久刪除** deletes the folder for good. Type the folder name to confirm. You can also delete claude's conversation history for that folder (`~/.claude/projects/…`); this is refused while another employee, current or former, used the same folder name, because they share it.

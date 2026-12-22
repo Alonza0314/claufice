@@ -45,8 +45,11 @@ type office struct {
 	cfg     config.OfficeIE
 	hookURL string
 	runner  runner.Runner
-	// mu serializes creating and starting employees
+	// mu serializes every state-changing action on employees (create,
+	// start, stop, restart, profile, dismiss, rehire, delete)
 	mu *sync.Mutex
+	// stop is how stop waits for claude to exit
+	stop StopTimings
 
 	// set by InitOffice
 	home         string
@@ -355,6 +358,18 @@ func (p *Processor) transcriptPath(e *model.Employee) string {
 // that is not a letter or digit replaced by '-'>/<sessionID>.jsonl. Only a
 // fallback: the SessionStart hook's transcript_path is the real one.
 func transcriptPathFor(home, cwd, sessionID string) string {
+	return filepath.Join(transcriptsDir(home), mangledPath(cwd), sessionID+".jsonl")
+}
+
+// transcriptsDir is where claude keeps its transcripts, one folder per
+// working directory.
+func transcriptsDir(home string) string {
+	return filepath.Join(home, ".claude", "projects")
+}
+
+// mangledPath is cwd with every character that is not a letter or digit
+// replaced by '-': the name of cwd's folder under transcriptsDir.
+func mangledPath(cwd string) string {
 	var b strings.Builder
 	for _, r := range cwd {
 		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
@@ -363,7 +378,7 @@ func transcriptPathFor(home, cwd, sessionID string) string {
 			b.WriteByte('-')
 		}
 	}
-	return filepath.Join(home, ".claude", "projects", b.String(), sessionID+".jsonl")
+	return b.String()
 }
 
 // isTranscriptPath reports whether path (from a hook) is a transcript file
@@ -443,6 +458,13 @@ func (p *Processor) startLocked(id string) (*model.ResponseEmployee, *model.Erro
 		return nil, errDetail(http.StatusInternalServerError, "Failed to start the session")
 	}
 	p.OffLog.Infof("Started %s: %s", id, strings.Join(command[1:3], " "))
+	if e, err = p.Db().UpdateEmployee(id, func(e *model.Employee) error {
+		e.OnDuty = true
+		return nil
+	}); err != nil {
+		p.OffLog.Errorf("Failed to mark %s on duty: %v", id, err)
+		return nil, errDetail(http.StatusInternalServerError, "Started, but failed to save the employee")
+	}
 	r := p.response(e)
 	return &r, nil
 }
@@ -500,8 +522,11 @@ func (p *Processor) HandleHook(id string, h *model.HookPayload) *model.ErrorDeta
 			}
 		case "SessionEnd":
 			// reason "clear" is not the end of the work day: a SessionStart
-			// follows. Phase 1 marks nothing either way; only the event is
-			// recorded.
+			// follows. Any other reason: claude ended (on its own, or
+			// through stop, which already cleared OnDuty)
+			if h.Reason != "clear" {
+				e.OnDuty = false
+			}
 		}
 		e.LastEventDetail, e.LastEventMessage = eventDetail(h)
 		e.LastEvent = h.HookEventName

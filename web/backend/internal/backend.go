@@ -114,6 +114,10 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 		b.Processor.Release()
 		return nil
 	}
+	// B6: every employee that should be at work but has no session (the
+	// host rebooted, tmux was killed) starts again, resuming the
+	// conversation. Failures are logged only
+	b.Processor.ResumeOnDuty()
 
 	gin.DefaultWriter, gin.DefaultErrorWriter = loggergo.NewGinWriter(logger.GinLog), loggergo.NewGinWriter(logger.GinLog)
 
@@ -230,6 +234,7 @@ func addServices(router *gin.Engine, b *backend) {
 	addRoutes(apiGroup, b.getAccountRoutes())
 	addRoutes(authGroup, b.getMeRoutes())
 	addRoutes(authGroup, b.getEmployeeRoutes())
+	addRoutes(authGroup, b.getFormerRoutes())
 
 	// called by the claude hooks on this machine, not by the browser: no
 	// session cookie or CSRF token, the hook token instead

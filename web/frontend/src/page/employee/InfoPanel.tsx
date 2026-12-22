@@ -15,12 +15,14 @@ interface InfoPanelProps {
   id: string
   employee: Employee | null
   terminal: ConnectionState
-  startButton: ReactNode
+  // the 管理 card's content (ManagePanel)
+  manage: ReactNode
+  // opens the profile dialog
+  onEdit: () => void
 }
 
 // The right side of the seat: who this is, the connections, management.
-export default function InfoPanel({ id, employee, terminal, startButton }: InfoPanelProps) {
-  const running = employee?.running ?? false
+export default function InfoPanel({ id, employee, terminal, manage, onEdit }: InfoPanelProps) {
   // rendered twice (side panel and the narrow layout's strip): unique ids
   const uid = useId()
 
@@ -34,9 +36,18 @@ export default function InfoPanel({ id, employee, terminal, startButton }: InfoP
   return (
     <div className={styles.panel}>
       <section className={styles.card} aria-labelledby={`${uid}-profile`}>
-        <h3 id={`${uid}-profile`} className={styles.cardTitle}>員工資料</h3>
+        <div className={styles.cardHead}>
+          <h3 id={`${uid}-profile`} className={styles.cardTitle}>員工資料</h3>
+          <button type="button" className={styles.edit} onClick={onEdit} disabled={!employee}>
+            <PencilIcon />
+            編輯
+          </button>
+        </div>
         <dl className={styles.fields}>
           <Field label="名字">{employee?.name ?? '…'}</Field>
+          <Field label="職稱">
+            {employee ? (employee.title || <span className={styles.muted}>未設定</span>) : '…'}
+          </Field>
           <Field label="資料夾"><code className={styles.mono}>~/office/{id}</code></Field>
           <Field label="權限">
             {employee ? (
@@ -76,14 +87,7 @@ export default function InfoPanel({ id, employee, terminal, startButton }: InfoP
 
       <section className={styles.card} aria-labelledby={`${uid}-manage`}>
         <h3 id={`${uid}-manage`} className={styles.cardTitle}>管理</h3>
-        {employee && !running ? (
-          <div className={styles.manage}>
-            <p className={styles.note}>他現在下班了。上班後會在 tmux 裡開啟 claude，接著上一次的工作階段。</p>
-            {startButton}
-          </div>
-        ) : (
-          <p className={styles.note}>{employee ? '正在上班。' : '讀取中…'}</p>
-        )}
+        {manage}
       </section>
     </div>
   )
@@ -143,5 +147,13 @@ function SessionId({ value }: { value: string }) {
         {copied ? '已複製' : '複製'}
       </button>
     </span>
+  )
+}
+
+function PencilIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 20h4L19 9l-4-4L4 16v4z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
+    </svg>
   )
 }
