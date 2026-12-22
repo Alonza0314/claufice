@@ -4,10 +4,124 @@ All URIs are relative to *http://localhost*
 
 |Method | HTTP request | Description|
 |------------- | ------------- | -------------|
+|[**createEmployee**](#createemployee) | **POST** /api/employees | Hire an employee|
+|[**getEmployee**](#getemployee) | **GET** /api/employees/{id} | One employee|
 |[**getMe**](#getme) | **GET** /api/me | The signed-in account|
+|[**listEmployees**](#listemployees) | **GET** /api/employees | List employees|
 |[**login**](#login) | **POST** /api/login | Login|
 |[**logout**](#logout) | **POST** /api/logout | Logout|
 |[**refreshSession**](#refreshsession) | **POST** /api/auth/refresh | Renew the session|
+|[**startEmployee**](#startemployee) | **POST** /api/employees/{id}/start | Start work|
+|[**terminalSocket**](#terminalsocket) | **GET** /api/employees/{id}/terminal | Web terminal (WebSocket)|
+
+# **createEmployee**
+> Employee createEmployee(createEmployeeRequest)
+
+Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration,
+    CreateEmployeeRequest
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let createEmployeeRequest: CreateEmployeeRequest; //
+
+const { status, data } = await apiInstance.createEmployee(
+    createEmployeeRequest
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **createEmployeeRequest** | **CreateEmployeeRequest**|  | |
+
+
+### Return type
+
+**Employee**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**201** | Created and started |  -  |
+|**400** | Bad Request |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**409** | The folder or the employee already exists |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getEmployee**
+> Employee getEmployee()
+
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+
+const { status, data } = await apiInstance.getEmployee(
+    id
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+**Employee**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**404** | No such employee |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **getMe**
 > MeResponse getMe()
@@ -35,6 +149,51 @@ This endpoint does not have any parameters.
 ### Return type
 
 **MeResponse**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listEmployees**
+> EmployeeList listEmployees()
+
+Every employee, oldest first. `running` is asked from tmux on each call.
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+const { status, data } = await apiInstance.listEmployees();
+```
+
+### Parameters
+This endpoint does not have any parameters.
+
+
+### Return type
+
+**EmployeeList**
 
 ### Authorization
 
@@ -199,6 +358,117 @@ No authorization required
 |**200** | Renewed |  -  |
 |**401** | No, an invalid or an expired refresh token (the cookies are deleted) |  -  |
 |**403** | Missing or wrong X-CSRF-Token |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **startEmployee**
+> Employee startEmployee()
+
+Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+
+const { status, data } = await apiInstance.startEmployee(
+    id
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+**Employee**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | Started |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**409** | Already running |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **terminalSocket**
+> terminalSocket()
+
+Upgrades to a WebSocket attached to the employee\'s tmux session (see docs/claude-office/phase1.md). Server to browser: binary frames, raw terminal output. Browser to server: text frames, `{\"type\":\"input\",\"data\":\"...\"}` or `{\"type\":\"resize\",\"cols\":N,\"rows\":N}`. The Origin must be this site. Not for the generated client. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+
+const { status, data } = await apiInstance.terminalSocket(
+    id
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**101** | Switching Protocols |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**409** | Not running |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

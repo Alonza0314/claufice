@@ -1,0 +1,179 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import Avatar from '../avatar/Avatar'
+import { deriveStatus } from '../employeeStatus/status'
+import { useOffice } from '../../office/officeContext'
+import {
+  desktopOfferDismissed,
+  desktopPermission,
+  dismissDesktopOffer,
+  seatPath,
+  type DesktopPermission,
+} from '../../office/attention'
+import { formatFull, formatRelative } from '../../lib/employeeFormat'
+import styles from './bell.module.css'
+
+// The bell in the top bar: how many employees need you, a list of them, and
+// the switch for desktop notifications (the browser only asks for that
+// permission from a click, so it lives here).
+export default function AttentionBell() {
+  const { attention, syncedAt } = useOffice()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [permission, setPermission] = useState<DesktopPermission>(desktopPermission)
+  const [dismissed, setDismissed] = useState(desktopOfferDismissed)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const panelId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  function toggle() {
+    // the user may have changed it in the browser's site settings meanwhile
+    setPermission(desktopPermission())
+    setOpen((value) => !value)
+  }
+
+  async function enableDesktop() {
+    if (desktopPermission() === 'unsupported') return
+    try {
+      setPermission(await Notification.requestPermission())
+    } catch {
+      setPermission(desktopPermission())
+    }
+  }
+
+  function skipDesktop() {
+    dismissDesktopOffer()
+    setDismissed(true)
+  }
+
+  function go(id: string) {
+    setOpen(false)
+    navigate(seatPath(id))
+  }
+
+  const count = attention.length
+  const onlyErrors = count > 0 && attention.every((employee) => deriveStatus(employee).key === 'error')
+  const label = count > 0 ? `需要你處理：${count} 位` : '需要你處理：沒有'
+
+  return (
+    <div className={styles.root} ref={rootRef}>
+      <button
+        type="button"
+        className={`${styles.bell} ${count > 0 ? styles.ringing : ''}`}
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={label}
+        title={label}
+      >
+        <BellIcon />
+        {count > 0 && (
+          <span className={`${styles.badge} ${onlyErrors ? styles.badgeError : ''}`} aria-hidden="true">
+            {count > 99 ? '99+' : count}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div id={panelId} className={styles.panel} role="dialog" aria-label="需要你處理">
+          <div className={styles.head}>
+            <h2 className={styles.title}>需要你處理</h2>
+            <span className={styles.count}>{count}</span>
+          </div>
+
+          {count === 0 ? (
+            <p className={styles.empty}>目前沒有人在等你。</p>
+          ) : (
+            <ul className={styles.list}>
+              {attention.map((employee) => {
+                const status = deriveStatus(employee)
+                const since = employee.lastEventAt || employee.createdAt
+                return (
+                  <li key={employee.id}>
+                    <button
+                      type="button"
+                      className={`${styles.item} ${styles[status.key]}`}
+                      onClick={() => go(employee.id)}
+                    >
+                      <Avatar status={status.key} size={36} />
+                      <span className={styles.itemText}>
+                        <span className={styles.itemTop}>
+                          <span className={styles.itemName}>{employee.name}</span>
+                          <span className={styles.itemLabel}>{status.label}</span>
+                        </span>
+                        <span className={styles.itemDetail}>{status.detail}</span>
+                      </span>
+                      <time className={styles.itemTime} dateTime={since} title={formatFull(since)}>
+                        {formatRelative(since, syncedAt ?? 0)}
+                      </time>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          <div className={styles.desktop}>
+            {permission === 'unsupported' && (
+              <p className={styles.hint}>
+                桌面通知需要 https 或 localhost。現在只會在這個分頁裡提醒你。
+              </p>
+            )}
+            {permission === 'denied' && (
+              <p className={styles.hint}>
+                桌面通知被瀏覽器封鎖了。要開啟：點網址列左邊的網站資訊圖示，把「通知」改成「允許」，再重新整理頁面。
+              </p>
+            )}
+            {permission === 'granted' && (
+              <p className={styles.on}>
+                <span className={styles.onDot} aria-hidden="true" />
+                桌面通知已開啟：分頁在背景或你在別頁時也會提醒你
+              </p>
+            )}
+            {permission === 'default' && !dismissed && (
+              <>
+                <p className={styles.hint}>分頁在背景時也想被提醒？開啟桌面通知，有人等你就會跳出來。</p>
+                <div className={styles.actions}>
+                  <button type="button" className={styles.enable} onClick={enableDesktop}>開啟桌面通知</button>
+                  <button type="button" className={styles.skip} onClick={skipDesktop}>不用了</button>
+                </div>
+              </>
+            )}
+            {permission === 'default' && dismissed && (
+              <button type="button" className={styles.skip} onClick={enableDesktop}>開啟桌面通知</button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BellIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M10 20.5a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}

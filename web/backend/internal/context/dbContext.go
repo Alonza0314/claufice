@@ -37,3 +37,8 @@ func (d *dbContext) release() {
 
 	d.DbLog.Infoln("dbContext released")
 }
+
+// Db is the storage (employees, ...).
+func (d *dbContext) Db() DbIf {
+	return d.db
+}

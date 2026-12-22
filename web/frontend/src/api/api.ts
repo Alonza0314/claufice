@@ -2,7 +2,7 @@
 /* eslint-disable */
 /**
  * claufice API
- * The source of truth for the backend API. Edit this file, then run `make openapi` to regenerate web/frontend/src/api.  Sessions live in cookies. Signing in (login, refresh) sets three, all `SameSite=Strict` and `Secure` over HTTPS: `system_session` (the access token, a short-lived JWT, `HttpOnly`, `Path=/`), `system_refresh` (the refresh token, `HttpOnly`, `Path=/api/auth`) and `system_csrf` (a CSRF token the page can read, `Path=/`). No token is ever in a response body and no `Authorization` header is read. When the access token expires (401), the page calls `POST /api/auth/refresh` once for a new set.  Every POST / PUT / PATCH / DELETE under `/api` must send the `X-CSRF-Token` header: signed in, the `system_csrf` cookie\'s value; before sign-in, any non-empty value. A missing or wrong one answers 403. The backend sends no CORS headers: only pages from its own origin can call it. 
+ * The source of truth for the backend API. Edit this file, then run `make openapi` to regenerate web/frontend/src/api.  Sessions live in cookies. Signing in (login, refresh) sets three, all `SameSite=Strict` and `Secure` over HTTPS: `claufice_session` (the access token, a short-lived JWT, `HttpOnly`, `Path=/`), `claufice_refresh` (the refresh token, `HttpOnly`, `Path=/api/auth`) and `claufice_csrf` (a CSRF token the page can read, `Path=/`). No token is ever in a response body and no `Authorization` header is read. When the access token expires (401), the page calls `POST /api/auth/refresh` once for a new set.  Every POST / PUT / PATCH / DELETE under `/api` must send the `X-CSRF-Token` header: signed in, the `claufice_csrf` cookie\'s value; before sign-in, any non-empty value. A missing or wrong one answers 403. The backend sends no CORS headers: only pages from its own origin can call it. 
  *
  * The version of the OpenAPI document: 1.0.0
  * 
@@ -23,6 +23,48 @@ import type { RequestArgs } from './base';
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, BaseAPI, RequiredError, operationServerMap } from './base';
 
+export interface CreateEmployeeRequest {
+    'name': string;
+    'folder': string;
+    'permissionMode': PermissionMode;
+}
+
+
+export interface Employee {
+    /**
+     * The folder name under office.root, also the tmux session name
+     */
+    'id': string;
+    'name': string;
+    'permissionMode': PermissionMode;
+    /**
+     * The current claude session ID; empty before the first start
+     */
+    'sessionId': string;
+    /**
+     * The last hook event (SessionStart, Stop, ...); empty if none yet
+     */
+    'lastEvent': string;
+    /**
+     * More about the last event: the notification_type of a Notification (permission_prompt, idle_prompt, elicitation_dialog, ...), the tool_name of PreToolUse / PostToolUse; empty otherwise 
+     */
+    'lastEventDetail': string;
+    /**
+     * The message of the last Notification (e.g. \"Claude needs your permission to use Bash\"); empty otherwise
+     */
+    'lastEventMessage': string;
+    'lastEventAt'?: string;
+    /**
+     * Whether the tmux session exists right now
+     */
+    'running': boolean;
+    'createdAt': string;
+}
+
+
+export interface EmployeeList {
+    'employees': Array<Employee>;
+}
 export interface LoginRequest {
     'username': string;
     'password': string;
@@ -40,12 +82,98 @@ export interface MeResponse {
 export interface MessageResponse {
     'message'?: string;
 }
+/**
+ * manual = ask every time, acceptEdits = edit files without asking, plan = plan only
+ */
+
+export const PermissionMode = {
+    Manual: 'manual',
+    AcceptEdits: 'acceptEdits',
+    Plan: 'plan',
+} as const;
+
+export type PermissionMode = typeof PermissionMode[keyof typeof PermissionMode];
+
+
 
 /**
  * DefaultApi - axios parameter creator
  */
 export const DefaultApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
+        /**
+         * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
+         * @summary Hire an employee
+         * @param {CreateEmployeeRequest} createEmployeeRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createEmployee: async (createEmployeeRequest: CreateEmployeeRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'createEmployeeRequest' is not null or undefined
+            assertParamExists('createEmployee', 'createEmployeeRequest', createEmployeeRequest)
+            const localVarPath = `/api/employees`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(createEmployeeRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary One employee
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getEmployee: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('getEmployee', 'id', id)
+            const localVarPath = `/api/employees/{id}`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
         /**
          * An example of a route behind the session (the auth middleware).
          * @summary The signed-in account
@@ -54,6 +182,38 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
          */
         getMe: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/api/me`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Every employee, oldest first. `running` is asked from tmux on each call.
+         * @summary List employees
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEmployees: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/employees`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -173,6 +333,78 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
+         * @summary Start work
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        startEmployee: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('startEmployee', 'id', id)
+            const localVarPath = `/api/employees/{id}/start`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Upgrades to a WebSocket attached to the employee\'s tmux session (see docs/claude-office/phase1.md). Server to browser: binary frames, raw terminal output. Browser to server: text frames, `{\"type\":\"input\",\"data\":\"...\"}` or `{\"type\":\"resize\",\"cols\":N,\"rows\":N}`. The Origin must be this site. Not for the generated client. 
+         * @summary Web terminal (WebSocket)
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        terminalSocket: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('terminalSocket', 'id', id)
+            const localVarPath = `/api/employees/{id}/terminal`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -183,6 +415,32 @@ export const DefaultApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = DefaultApiAxiosParamCreator(configuration)
     return {
         /**
+         * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
+         * @summary Hire an employee
+         * @param {CreateEmployeeRequest} createEmployeeRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async createEmployee(createEmployeeRequest: CreateEmployeeRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Employee>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createEmployee(createEmployeeRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.createEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary One employee
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getEmployee(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Employee>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getEmployee(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.getEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * An example of a route behind the session (the auth middleware).
          * @summary The signed-in account
          * @param {*} [options] Override http request option.
@@ -192,6 +450,18 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getMe(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.getMe']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Every employee, oldest first. `running` is asked from tmux on each call.
+         * @summary List employees
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listEmployees(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EmployeeList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listEmployees(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.listEmployees']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -231,6 +501,32 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.refreshSession']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
+         * @summary Start work
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async startEmployee(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Employee>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.startEmployee(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.startEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Upgrades to a WebSocket attached to the employee\'s tmux session (see docs/claude-office/phase1.md). Server to browser: binary frames, raw terminal output. Browser to server: text frames, `{\"type\":\"input\",\"data\":\"...\"}` or `{\"type\":\"resize\",\"cols\":N,\"rows\":N}`. The Origin must be this site. Not for the generated client. 
+         * @summary Web terminal (WebSocket)
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async terminalSocket(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.terminalSocket(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.terminalSocket']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -241,6 +537,26 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
     const localVarFp = DefaultApiFp(configuration)
     return {
         /**
+         * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
+         * @summary Hire an employee
+         * @param {CreateEmployeeRequest} createEmployeeRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createEmployee(createEmployeeRequest: CreateEmployeeRequest, options?: RawAxiosRequestConfig): AxiosPromise<Employee> {
+            return localVarFp.createEmployee(createEmployeeRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary One employee
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getEmployee(id: string, options?: RawAxiosRequestConfig): AxiosPromise<Employee> {
+            return localVarFp.getEmployee(id, options).then((request) => request(axios, basePath));
+        },
+        /**
          * An example of a route behind the session (the auth middleware).
          * @summary The signed-in account
          * @param {*} [options] Override http request option.
@@ -248,6 +564,15 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         getMe(options?: RawAxiosRequestConfig): AxiosPromise<MeResponse> {
             return localVarFp.getMe(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Every employee, oldest first. `running` is asked from tmux on each call.
+         * @summary List employees
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEmployees(options?: RawAxiosRequestConfig): AxiosPromise<EmployeeList> {
+            return localVarFp.listEmployees(options).then((request) => request(axios, basePath));
         },
         /**
          * Signs in and sets the session cookies (see the API description).
@@ -277,6 +602,26 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
         refreshSession(options?: RawAxiosRequestConfig): AxiosPromise<LoginResponse> {
             return localVarFp.refreshSession(options).then((request) => request(axios, basePath));
         },
+        /**
+         * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
+         * @summary Start work
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        startEmployee(id: string, options?: RawAxiosRequestConfig): AxiosPromise<Employee> {
+            return localVarFp.startEmployee(id, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Upgrades to a WebSocket attached to the employee\'s tmux session (see docs/claude-office/phase1.md). Server to browser: binary frames, raw terminal output. Browser to server: text frames, `{\"type\":\"input\",\"data\":\"...\"}` or `{\"type\":\"resize\",\"cols\":N,\"rows\":N}`. The Origin must be this site. Not for the generated client. 
+         * @summary Web terminal (WebSocket)
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        terminalSocket(id: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.terminalSocket(id, options).then((request) => request(axios, basePath));
+        },
     };
 };
 
@@ -285,6 +630,28 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
  */
 export class DefaultApi extends BaseAPI {
     /**
+     * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
+     * @summary Hire an employee
+     * @param {CreateEmployeeRequest} createEmployeeRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public createEmployee(createEmployeeRequest: CreateEmployeeRequest, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).createEmployee(createEmployeeRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary One employee
+     * @param {string} id The employee\&#39;s folder name
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public getEmployee(id: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).getEmployee(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * An example of a route behind the session (the auth middleware).
      * @summary The signed-in account
      * @param {*} [options] Override http request option.
@@ -292,6 +659,16 @@ export class DefaultApi extends BaseAPI {
      */
     public getMe(options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).getMe(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Every employee, oldest first. `running` is asked from tmux on each call.
+     * @summary List employees
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public listEmployees(options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).listEmployees(options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -323,6 +700,28 @@ export class DefaultApi extends BaseAPI {
      */
     public refreshSession(options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).refreshSession(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
+     * @summary Start work
+     * @param {string} id The employee\&#39;s folder name
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public startEmployee(id: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).startEmployee(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Upgrades to a WebSocket attached to the employee\'s tmux session (see docs/claude-office/phase1.md). Server to browser: binary frames, raw terminal output. Browser to server: text frames, `{\"type\":\"input\",\"data\":\"...\"}` or `{\"type\":\"resize\",\"cols\":N,\"rows\":N}`. The Origin must be this site. Not for the generated client. 
+     * @summary Web terminal (WebSocket)
+     * @param {string} id The employee\&#39;s folder name
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public terminalSocket(id: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).terminalSocket(id, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

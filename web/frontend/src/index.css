@@ -1,3 +1,5 @@
+@import '@fontsource-variable/jetbrains-mono';
+
 *,
 *::before,
 *::after {
@@ -5,9 +7,61 @@
 }
 
 :root {
-  font-family: 'Segoe UI', 'Noto Sans', sans-serif;
+  /* Brand Colors */
+  --color-primary: #b7dde8;
+  --color-primary-light: #dceff5;
+  --color-primary-dark: #699eae;
+  --color-secondary: #365d6c;
+  --color-accent: #8cc8d9;
+
+  /* Background & Surface */
+  --color-background: #f6fcfd;
+  --color-surface: #ffffff;
+  --color-surface-hover: #dceff5;
+  --color-border: #cbe3e9;
+
+  /* Text */
+  --color-text-primary: #233f49;
+  --color-text-secondary: #416977;
+  --color-text-muted: #699eae;
+
+  /* Session Status */
+  --color-status-working: #34a89a;
+  --color-status-idle: #94a3b8;
+  --color-status-waiting: #eab854;
+  --color-status-error: #e57373;
+  --color-status-offline: #cbd5e1;
+
+  /* Gradients */
+  --gradient-primary: linear-gradient(135deg, #dceff5 0%, #8cc8d9 100%);
+  --gradient-dark: linear-gradient(135deg, #416977 0%, #233f49 100%);
+
+  /* Derived (keep in the brand's hue) */
+  --color-ink-deep: #172c34;          /* the darkest panel: terminal, top bar edge */
+  --color-glow: rgba(140, 200, 217, 0.55);
+  --color-surface-glass: rgba(255, 255, 255, 0.72);
+  --color-border-strong: #a9cfda;
+  --shadow-sm: 0 1px 2px rgba(35, 63, 73, 0.06), 0 1px 1px rgba(35, 63, 73, 0.04);
+  --shadow-md: 0 8px 24px -8px rgba(35, 63, 73, 0.18), 0 2px 6px rgba(35, 63, 73, 0.06);
+  --shadow-lg: 0 24px 48px -16px rgba(35, 63, 73, 0.28), 0 4px 12px rgba(35, 63, 73, 0.08);
+  --shadow-glow: 0 0 0 1px rgba(140, 200, 217, 0.5), 0 8px 28px -6px rgba(105, 158, 174, 0.55);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Fonts: only local / bundled ones, the CSP allows no other origin */
+  --font-ui: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* the faint blueprint grid behind the app */
+  --grid-line: rgba(105, 158, 174, 0.09);
+
+  font-family: var(--font-ui);
   line-height: 1.5;
   font-weight: 400;
+  color: var(--color-text-primary);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -15,9 +69,79 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
 body {
   margin: 0;
   min-width: 320px;
-  background: #f8fafc;
-  color: #0f172a;
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 85% -10%, rgba(140, 200, 217, 0.28), transparent 60%),
+    radial-gradient(ellipse 60% 40% at -10% 110%, rgba(183, 221, 232, 0.35), transparent 60%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+  background-attachment: fixed;
+}
+
+a {
+  color: var(--color-secondary);
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-primary);
+  color: var(--color-text-primary);
+}
+
+/* thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* shared motion; every animation is switched off for reduced motion below */
+@keyframes cf-pulse {
+  0% { box-shadow: 0 0 0 0 var(--pulse-color, rgba(52, 168, 154, 0.55)); }
+  70% { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes cf-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cf-shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+@keyframes cf-blink {
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

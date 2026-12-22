@@ -1,8 +1,11 @@
 package processor
 
 import (
+	"backend/config"
 	"backend/internal/context"
+	"backend/internal/runner"
 	"backend/logger"
+	"sync"
 	"time"
 )
 
@@ -13,6 +16,14 @@ type ProcessorIE struct {
 	JwtSecret           string
 	JwtExpiresIn        time.Duration
 	JwtRefreshExpiresIn time.Duration
+
+	// Office is the office config (defaults already applied or not)
+	Office config.OfficeIE
+	// HookURL is where the hooks POST their events
+	// (http://<host>:<port>/internal/hooks)
+	HookURL string
+	// Runner runs the employees' sessions
+	Runner runner.Runner
 
 	*context.SystemContext
 
@@ -27,6 +38,8 @@ type Processor struct {
 	jwtExpiresIn        time.Duration
 	jwtRefreshExpiresIn time.Duration
 
+	office *office
+
 	*context.SystemContext
 
 	*logger.BackendLogger
@@ -40,6 +53,13 @@ func NewProcessor(ie *ProcessorIE) *Processor {
 		jwtSecret:           ie.JwtSecret,
 		jwtExpiresIn:        ie.JwtExpiresIn,
 		jwtRefreshExpiresIn: ie.JwtRefreshExpiresIn,
+
+		office: &office{
+			cfg:     ie.Office.WithDefaults(),
+			hookURL: ie.HookURL,
+			runner:  ie.Runner,
+			mu:      &sync.Mutex{},
+		},
 
 		SystemContext: ie.SystemContext,
 

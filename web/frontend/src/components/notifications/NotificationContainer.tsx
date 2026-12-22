@@ -1,5 +1,6 @@
 import ErrorBox from '../errorBox/errorBox'
 import SuccessBox from '../successBox/successBox'
+import styles from './toast.module.css'
 
 interface NotificationMessage {
   id: string
@@ -13,13 +14,14 @@ interface NotificationContainerProps {
   onClose: (id: string) => void
 }
 
+// The toast stack in the top right corner.
 export default function NotificationContainer({
   errors,
   successes,
   onClose,
 }: NotificationContainerProps) {
   return (
-    <>
+    <div className={styles.stack}>
       <ErrorBox
         errors={errors}
         onClose={onClose}
@@ -30,6 +32,6 @@ export default function NotificationContainer({
         onClose={onClose}
         duration={3000}
       />
-    </>
+    </div>
   )
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -28,6 +29,13 @@ func newTestBackend(t *testing.T, edit func(cfg *config.Config)) *backend {
 			JWT:              config.JWTIE{Secret: testSecret, ExpiresIn: time.Hour},
 			Db:               config.DbIE{Type: "bbolt", Path: filepath.Join(t.TempDir(), "test.db")},
 			FrontendFilePath: t.TempDir(),
+		},
+		// never the real ~/office or the "claufice" tmux socket
+		Office: config.OfficeIE{
+			Root:       filepath.Join(t.TempDir(), "office"),
+			DataDir:    filepath.Join(t.TempDir(), "data"),
+			ClaudePath: "true",
+			TmuxSocket: testTmuxSocket(t),
 		},
 		Logger: config.LoggerIE{Level: "error"},
 	}
@@ -152,5 +160,30 @@ func TestParseTrustedProxies(t *testing.T) {
 	}
 	if _, err := parseTrustedProxies([]string{"not-an-ip"}); err == nil {
 		t.Fatal("accepted a bad entry")
+	}
+}
+
+// An unknown /api or /internal path answers a JSON 404; any other unknown
+// GET gets the frontend's index.html (client-side routes).
+func TestUnknownPaths(t *testing.T) {
+	front := t.TempDir()
+	if err := os.WriteFile(filepath.Join(front, "index.html"), []byte("<!doctype html>app"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	b := newTestBackend(t, func(cfg *config.Config) { cfg.Backend.FrontendFilePath = front })
+
+	for _, path := range []string{"/api/nothing", "/api/employees/alice/chat", "/internal/nothing", "/api"} {
+		w := httptest.NewRecorder()
+		b.router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		if w.Code != http.StatusNotFound || !strings.Contains(w.Body.String(), `"message"`) {
+			t.Errorf("GET %s: %d %q, want a JSON 404", path, w.Code, w.Body.String())
+		}
+	}
+	for _, path := range []string{"/", "/employees/alice", "/apiary"} {
+		w := httptest.NewRecorder()
+		b.router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "app") {
+			t.Errorf("GET %s: %d %q, want index.html", path, w.Code, w.Body.String())
+		}
 	}
 }

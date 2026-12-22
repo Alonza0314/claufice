@@ -5,13 +5,16 @@ import (
 	"backend/constant"
 	sysctx "backend/internal/context"
 	"backend/internal/processor"
+	"backend/internal/runner"
 	"backend/logger"
+	"backend/model"
 	"context"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	loggergo "github.com/Alonza0314/logger-go/v2"
@@ -65,6 +68,8 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 		return nil
 	}
 
+	office := config.Office.WithDefaults()
+
 	b := &backend{
 		router: nil,
 		server: nil,
@@ -92,12 +97,22 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 			JwtExpiresIn:        config.Backend.JWT.ExpiresIn,
 			JwtRefreshExpiresIn: config.Backend.JWT.RefreshLifetime(),
 
+			Office:  office,
+			HookURL: hookURL(config.Backend.Port),
+			Runner:  runner.NewTmux(office.TmuxPath, office.TmuxSocket),
+
 			SystemContext: sysCtx,
 
 			BackendLogger: logger,
 		}),
 
 		BackendLogger: logger,
+	}
+
+	if err := b.Processor.InitOffice(); err != nil {
+		logger.OffLog.Errorf("Failed to set up the office: %v", err)
+		b.Processor.Release()
+		return nil
 	}
 
 	gin.DefaultWriter, gin.DefaultErrorWriter = loggergo.NewGinWriter(logger.GinLog), loggergo.NewGinWriter(logger.GinLog)
@@ -123,6 +138,11 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 
 func (b *backend) returnPages() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		// an unknown API path is a 404, not the frontend's index.html
+		if isAPIPath(c.Request.URL.Path) {
+			abortWithError(c, &model.ErrorDetail{HttpStatus: http.StatusNotFound, Detail: "Not found"})
+			return
+		}
 		method := c.Request.Method
 		if method == http.MethodGet {
 
@@ -137,6 +157,16 @@ func (b *backend) returnPages() gin.HandlerFunc {
 			c.Next()
 		}
 	}
+}
+
+// isAPIPath reports whether path is under /api or /internal.
+func isAPIPath(path string) bool {
+	for _, prefix := range []string{constant.API_PREFIX, constant.INTERNAL_PREFIX} {
+		if path == prefix || strings.HasPrefix(path, prefix+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 func (b *backend) Start() {
@@ -154,7 +184,7 @@ func (b *backend) Start() {
 	}()
 	time.Sleep(500 * time.Millisecond)
 
-	b.BckLog.Infof("Backend server started on port: %d", b.port)
+	b.BckLog.Infof("Backend server started on %s", b.server.Addr)
 }
 
 func (b *backend) Stop() {
@@ -170,7 +200,14 @@ func (b *backend) Stop() {
 		b.BckLog.Infoln("Backend server stopped successfully")
 	}
 
+	// the employees' tmux sessions are left running on purpose
 	b.Processor.Release()
+}
+
+// hookURL is where the claude hooks reach the backend. The backend listens
+// on every address, so loopback always reaches it.
+func hookURL(port int) string {
+	return "http://127.0.0.1:" + strconv.Itoa(port) + constant.INTERNAL_PREFIX + "/hooks"
 }
 
 func addServices(router *gin.Engine, b *backend) {
@@ -192,6 +229,12 @@ func addServices(router *gin.Engine, b *backend) {
 
 	addRoutes(apiGroup, b.getAccountRoutes())
 	addRoutes(authGroup, b.getMeRoutes())
+	addRoutes(authGroup, b.getEmployeeRoutes())
+
+	// called by the claude hooks on this machine, not by the browser: no
+	// session cookie or CSRF token, the hook token instead
+	internalGroup := router.Group(constant.INTERNAL_PREFIX)
+	addRoutes(internalGroup, b.getHookRoutes())
 }
 
 func addRoutes(group *gin.RouterGroup, routes util.Routes) {

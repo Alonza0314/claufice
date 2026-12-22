@@ -2,7 +2,7 @@ backend:
   username: "admin"
   password: "0000"
 
-  port: 8888
+  port: 8889
 
   jwt:
     secret: "claufice"
@@ -25,6 +25,13 @@ backend:
     loginIPWindow: 1m               # ... per window
     loginFailuresPerUsername: 5     # failed logins per username ...
     loginFailureWindow: 15m         # ... per window (a success resets it)
+
+office:
+  root: "~/office"                    # one folder per employee; ~ is the home directory
+  dataDir: "~/.local/share/claufice"  # the backend's own files: hooks settings, hook token
+  claudePath: "claude"                # the claude CLI, looked up in PATH
+  tmuxPath: "tmux"
+  tmuxSocket: "claufice"              # tmux -L name, apart from your own tmux
 
 logger:
   level: "info"

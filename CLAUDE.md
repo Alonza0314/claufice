@@ -58,3 +58,5 @@ Postman is not used; do not add a collection.
 | Lint | `make lint` (backend), `pnpm lint` in `web/frontend` |
 
 Before calling a change done, the backend must build, test and lint clean, and `pnpm build` must pass in `web/frontend`.
+
+@docs/claude-office/README.md

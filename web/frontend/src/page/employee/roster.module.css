@@ -1,0 +1,273 @@
+.roster {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  padding: 1rem 0.75rem 0.75rem;
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  animation: cf-fade-up 0.5s var(--ease-out) both;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.5rem 0.75rem;
+  border-bottom: 1px dashed var(--color-border);
+  margin-bottom: 0.5rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.title::before {
+  content: '// ';
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.countOn {
+  color: var(--color-status-working);
+  font-weight: 700;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.65rem;
+  row-gap: 0.25rem;
+  align-items: center;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+
+.item > :first-child {
+  grid-row: span 2;
+}
+
+.item:hover {
+  background: var(--color-surface-hover);
+  transform: translateX(2px);
+}
+
+.active {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-glow);
+}
+
+.active::before {
+  content: '';
+  position: absolute;
+  left: -0.15rem;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px var(--color-accent);
+}
+
+.active:hover {
+  background: var(--color-surface);
+  transform: none;
+}
+
+.text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.pill {
+  display: flex;
+}
+
+.skeleton {
+  height: 52px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--color-primary-light), var(--color-surface), var(--color-primary-light));
+  background-size: 200% 100%;
+  animation: cf-shimmer 1.6s linear infinite;
+}
+
+.hire {
+  margin-top: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.6rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+
+.hire:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+/* narrower: a horizontal strip of teammates above the seat */
+@media (max-width: 1099px) {
+  .roster {
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: var(--radius-md);
+  }
+
+  .head {
+    border: 0;
+    margin: 0;
+    padding: 0 0.4rem;
+    flex: none;
+  }
+
+  .count {
+    display: none;
+  }
+
+  .list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .item {
+    grid-template-columns: auto auto;
+    padding: 0.3rem 0.6rem 0.3rem 0.35rem;
+    row-gap: 0.1rem;
+  }
+
+  .item:hover {
+    transform: none;
+  }
+
+  .folder {
+    display: none;
+  }
+
+  .active::before {
+    display: none;
+  }
+
+  .skeleton {
+    width: 140px;
+    height: 44px;
+  }
+
+  .hire {
+    margin: 0;
+    flex: none;
+    padding: 0.45rem 0.7rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .roster {
+    display: none;
+  }
+}
+
+/* --- needs you: a tinted row and a pulsing "!" on the avatar --- */
+
+.avatar {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+.waiting { --c: var(--color-status-waiting); --pulse-color: rgba(234, 184, 84, 0.6); }
+.error { --c: var(--color-status-error); --pulse-color: rgba(229, 115, 115, 0.6); }
+
+.waiting,
+.error {
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+  border-color: color-mix(in srgb, var(--c) 40%, transparent);
+}
+
+.waiting.active,
+.error.active {
+  background: color-mix(in srgb, var(--c) 8%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--c) 60%, transparent);
+}
+
+.flag {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  width: 1rem;
+  height: 1rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--color-ink-deep);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--color-surface);
+  animation: cf-pulse 1.2s ease-out infinite;
+}

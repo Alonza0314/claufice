@@ -32,9 +32,9 @@ import (
 //
 // Rename the cookies for your project (and csrfCookieName in the frontend).
 const (
-	sessionCookie = "system_session"
-	refreshCookie = "system_refresh"
-	csrfCookie    = "system_csrf"
+	sessionCookie = "claufice_session"
+	refreshCookie = "claufice_refresh"
+	csrfCookie    = "claufice_csrf"
 	csrfHeader    = "X-CSRF-Token"
 
 	// the refresh cookie's path: the browser sends it to the refresh route

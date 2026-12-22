@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import styles from './successBox.module.css'
+import styles from '../notifications/toast.module.css'
 
 interface SuccessMessage {
   id: string
@@ -13,16 +13,14 @@ interface SuccessBoxProps {
   duration?: number
 }
 
-function SingleSuccess({ 
-  success, 
-  onClose, 
-  duration = 3000,
-  index
-}: { 
+function SingleSuccess({
+  success,
+  onClose,
+  duration,
+}: {
   success: SuccessMessage
   onClose: (id: string) => void
   duration: number
-  index: number
 }) {
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -32,36 +30,32 @@ function SingleSuccess({
   }, [success.id, duration, onClose])
 
   return (
-    <div 
-      className={styles.successBox} 
-      style={{ 
-        top: `${(index * 4.5) + 1}rem`,
-        animationDelay: `${index * 0.05}s`
-      }}
-    >
+    <div className={`${styles.toast} ${styles.success}`} role="status">
+      <span className={styles.tag}><span className={styles.dot} aria-hidden="true" />OK</span>
       <span className={styles.message}>{success.message}</span>
-      <button 
-        type="button" 
+      <button
+        type="button"
         className={styles.closeButton}
         onClick={() => onClose(success.id)}
-        aria-label="Close success message"
+        aria-label="關閉訊息"
       >
-        x
+        ×
       </button>
+      <span className={styles.timer} style={{ animationDuration: `${duration}ms` }} aria-hidden="true" />
     </div>
   )
 }
 
+// Success toasts; place inside NotificationContainer (it positions the stack).
 export default function SuccessBox({ successes, onClose, duration = 3000 }: SuccessBoxProps) {
   return (
-    <div className={styles.successBoxContainer}>
-      {successes.map((success, index) => (
+    <div className={styles.group}>
+      {successes.map((success) => (
         <SingleSuccess
           key={success.id}
           success={success}
           onClose={onClose}
           duration={duration}
-          index={index}
         />
       ))}
     </div>
