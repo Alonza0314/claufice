@@ -167,8 +167,8 @@ tmux（每位員工一個 session，獨立的 service）
 | E2 | WebSocket 來源檢查 | 拒絕其他網站連進終端機 | 背景 | 檢查 Origin | 必要 | 1 |
 | E3 | 登入 | 單一管理者；登入後才能使用 API 與 WebSocket | 登入 | 沿用現有 `POST /api/login`，HttpOnly cookie | 必要 | 已有 |
 | E4 | 資料夾名稱檢查 | 只接受小寫英文、數字、連字號，不能離開 ~/office | 新增員工 | 後端驗證 | 必要 | 2（提前到 1） |
-| E5 | 環境檢查 | 安裝時確認 claude 已登入、tmux 可用 | 指令列 | `claufice doctor` | 重要 | 2 |
-| E6 | 安裝成服務 | 登出或重開機後仍會執行 | 指令列 | systemd user service，enable-linger | 必要 | 2 |
+| E5 | 環境檢查 | 安裝時確認 claude 已登入、tmux 可用 | 安裝腳本 | 之後的 setup 腳本（`claufice doctor` 做過後拿掉） | 重要 | 之後 |
+| E6 | 安裝成服務 | 登出或重開機後仍會執行 | 安裝腳本 | 之後的 setup 腳本與 deb 套件：systemd user service，enable-linger（`claufice service` 做過後拿掉） | 必要 | 之後 |
 
 ## 畫面規格
 

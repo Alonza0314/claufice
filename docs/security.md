@@ -3,9 +3,9 @@
 ## What the office can do on your machine
 
 - **Signing in to the office is as good as a shell on this machine.** The employees are claude sessions running as your Linux user, and the seat's terminal types straight into them. Protect the sign-in like an SSH key.
-- **claufice listens on every network interface** (`backend.port`), over plain HTTP. Change the default `admin` / `0000` and `jwt.secret`, close the port in the firewall, and reach it through an SSH tunnel, Tailscale or an HTTPS reverse proxy ([Deployment](./deployment.md#reaching-the-office-from-another-machine)). `claufice doctor` warns about default credentials.
+- **claufice listens on every network interface** (`backend.port`), over plain HTTP. Change the default `admin` / `0000` and `jwt.secret`, close the port in the firewall, and reach it through an SSH tunnel, Tailscale or an HTTPS reverse proxy ([Deployment](./deployment.md#reaching-the-office-from-another-machine)).
 - **Folders are not isolation.** All employees run as the same user and can read each other's folders and the rest of your home directory. The permission mode (每次詢問, 自動改檔案, 只規劃) is claude's own permission system, not a sandbox. `bypassPermissions` is never offered.
-- **claufice never reads, stores or forwards your claude credentials.** It runs the `claude` CLI, which uses your own sign-in; `claufice doctor` reads only `loggedIn` and `authMethod` from `claude auth status`.
+- **claufice never reads, stores or forwards your claude credentials.** It runs the `claude` CLI, which uses your own sign-in.
 
 ## Hooks
 

@@ -23,7 +23,7 @@ tmux server (socket "claufice")
 
 ## Requirements
 
-- Linux with a systemd user session (for running it as a service)
+- Linux
 - [tmux](https://github.com/tmux/tmux) 3.2 or later
 - The [claude CLI](https://docs.claude.com/en/docs/claude-code), set up and signed in on this machine
 - To build: Go 1.26, Node.js 22 and pnpm (through corepack)
@@ -51,16 +51,15 @@ backend:
     path: "/tmp/claufice.db"   # /tmp is wiped on reboot: use a lasting absolute path
 ```
 
-Check the machine, then start the office:
+Then start the office:
 
 ```bash
-make doctor               # tmux, claude sign-in, port, linger, security settings
 make run
 ```
 
 Open `http://localhost:8889`, sign in, and hire your first teammate: give a name, a folder name and how much they may do without asking. The first time, claude asks whether to trust the new folder — answer it in the seat's terminal. Then tell your teammate what their job is.
 
-To keep the office running after you log out and across reboots, install it as a systemd user service: see [Deployment](./docs/deployment.md).
+A setup script that installs claufice as a service, so it keeps running after you log out and across reboots, is on the way: see [Deployment](./docs/deployment.md).
 
 > **Anyone who can sign in to the office can run commands on this machine** through the employees. claufice listens on every network interface: change the default credentials, and keep the port behind a firewall, an SSH tunnel or Tailscale. See [Security](./docs/security.md).
 
@@ -70,7 +69,7 @@ To keep the office running after you log out and across reboots, install it as a
 | - | - |
 | [Using the office](./docs/usage.md) | Hiring, the seat, statuses and notifications, managing and dismissing employees |
 | [Configuration](./docs/configuration.md) | Every field of `config.yaml` |
-| [Deployment](./docs/deployment.md) | `claufice doctor`, systemd services, remote access, Docker |
+| [Deployment](./docs/deployment.md) | Running it, the service layout, remote access, Docker |
 | [Security](./docs/security.md) | What the office can do on your machine, and how sign-in is protected |
 | [Development](./docs/development.md) | Building, the project layout, adding an API, tests and dependencies |
 

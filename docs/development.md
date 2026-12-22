@@ -22,8 +22,6 @@ Once per machine: `corepack enable pnpm`.
 | Build backend + frontend (into `build/`) | `make` |
 | Backend only / frontend only | `make backend` / `make frontend` |
 | Run | `make run` (serves on `backend.port` in `config.yaml`) |
-| Check the machine | `make doctor` |
-| Install the systemd user services | `make install-service` |
 | Regenerate the API client | `make openapi` (needs Docker) |
 | Go modules | `make tidy` |
 | Lint the backend | `make lint` |
@@ -47,13 +45,12 @@ Vite proxies `/api` (WebSockets included) to `VITE_DEV_API_TARGET`, default `htt
 | Path | What |
 | - | - |
 | `web/openapi.yaml` | The API spec: the single source of truth for every endpoint |
-| `web/backend/cmd/` | The `claufice` command: the server, `doctor`, `service install/uninstall` |
+| `web/backend/cmd/` | The `claufice` command (starts the server) |
 | `web/backend/internal/api_*.go` | Routes and gin handlers, one file per area (`api_employee.go`, `api_former.go`, `api_hook.go`, ...) |
 | `web/backend/internal/employee_ws.go` | The terminal WebSocket |
 | `web/backend/internal/processor/` | Business logic (`office.go`: hiring, starting, hooks; `manage.go`: stop, dismiss, rehire, ...) |
 | `web/backend/internal/runner/` | The session runner interface and its tmux implementation |
 | `web/backend/internal/context/` | State and storage (bbolt) |
-| `web/backend/internal/cli/` | `doctor` and the systemd unit files |
 | `web/backend/model/` | Request / response structs |
 | `web/frontend/src/api/` | Generated typescript-axios client: never edit by hand |
 | `web/frontend/src/apiClient.ts` | The `api` instance every page uses (CSRF header, 401 handling) |

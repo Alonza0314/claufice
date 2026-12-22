@@ -1,8 +1,8 @@
 # 第 2 階段：管理
 
-目標：員工能長期日常使用。可以下班、重新啟動、中斷、解僱、重新聘用、永久刪除、編輯職務；主機或後端重開後自動接回；可以裝成 systemd 服務並檢查環境。
+目標：員工能長期日常使用。可以下班、重新啟動、中斷、解僱、重新聘用、永久刪除、編輯職務；主機或後端重開後自動接回。
 
-範圍：A2–A5、B3–B6、E5、E6。API 以 `web/openapi.yaml` 為準。
+範圍：A2–A5、B3–B6。（E5、E6 一度做成 `claufice doctor` 與 `claufice service`，後來依使用者決定拿掉，改由之後的 setup 腳本與 deb 套件處理，見下方「指令列（已拿掉）」。）API 以 `web/openapi.yaml` 為準。
 
 ## 實測（claude CLI 2.1.355，2026/12/22）
 
@@ -33,7 +33,9 @@
 
 `~/office/.former` 不會被當成員工資料夾（名稱規則不允許開頭是點）。
 
-## 指令列
+## 指令列（已拿掉）
+
+> 2026/12/22：使用者決定拿掉 `claufice doctor`、`claufice service` 與對應的 make 指令，之後會有詳細的 setup 腳本，並用 GitHub CI 在 release 時建出 deb 檔，使用者 curl 下來安裝。下面保留原本的設計，給 setup 腳本參考（尤其是 tmux 獨立成 service、PATH、linger）。
 
 `claufice -c config.yaml` 照舊啟動後端。新增子指令：
 
@@ -63,7 +65,7 @@
 
 `uninstall`：`disable --now` 兩個 service（會結束所有員工的 session，先印出警告），刪掉 unit 檔，`daemon-reload`。
 
-Makefile 加 `make doctor`、`make install-service`。
+Makefile 加 `make doctor`、`make install-service`（都已拿掉）。
 
 ## 前端
 

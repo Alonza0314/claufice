@@ -15,7 +15,7 @@ import (
 
 var clauficeCmd = &cobra.Command{
 	Use:   "claufice",
-	Short: "Claude Office: run the web backend (see the doctor and service subcommands)",
+	Short: "Claude Office: run the web backend",
 	Args:  cobra.NoArgs,
 	Run:   clauficeFunc,
 }
