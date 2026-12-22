@@ -262,290 +262,56 @@
   color: var(--color-accent);
 }
 
-/* ---------- seats ---------- */
+/* ---------- the board: seat map, 等你處理, 剛剛發生 ---------- */
 
-.seats {
+/* wide: the floor on the left; on the right 等你處理 above 剛剛發生 */
+.board {
   display: grid;
-  gap: 1.1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'floor queue'
+    'floor log';
+  gap: 1.25rem;
+  align-items: start;
 }
 
-.sectionHead {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-}
-
-.sectionTitle {
-  margin: 0.2rem 0 0;
-  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
-  font-weight: 800;
-  line-height: 1.2;
-  color: var(--color-text-primary);
-}
-
-.sectionMeta {
-  margin: 0;
-  font-size: 0.88rem;
-  color: var(--color-text-secondary);
-}
-
-.grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: 1rem;
-}
-
-.deskItem {
-  display: flex;
-  animation: cf-fade-up 0.45s var(--ease-out) both;
-}
-
-/* one desk */
-.desk {
-  --c: var(--color-status-idle);
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.1rem 1.15rem 1rem;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-glass);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-md);
-  color: inherit;
-  text-decoration: none;
-  overflow: hidden;
-  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), border-color 0.25s var(--ease-out), background 0.25s var(--ease-out);
-}
-
-.working { --c: var(--color-status-working); }
-.waiting { --c: var(--color-status-waiting); }
-.error { --c: var(--color-status-error); }
-.idle { --c: var(--color-accent); }
-.offline { --c: var(--color-status-offline); }
-
-/* a status light along the top edge */
-.desk::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 10%, transparent));
-}
-
-.desk:hover,
-.desk:focus-visible {
-  transform: translateY(-3px);
-  background: rgba(255, 255, 255, 0.92);
-  border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-glow), var(--shadow-lg);
-}
-
-.desk:focus-visible {
-  outline: 2px solid var(--color-primary-dark);
-  outline-offset: 3px;
-}
-
-/* needs you: a colored ring */
-.desk.waiting,
-.desk.error {
-  border-color: var(--c);
-  box-shadow: 0 0 0 1px var(--c), 0 0 22px -6px var(--c), var(--shadow-md);
-}
-
-.desk.waiting:hover,
-.desk.error:hover,
-.desk.waiting:focus-visible,
-.desk.error:focus-visible {
-  box-shadow: 0 0 0 2px var(--c), 0 0 28px -4px var(--c), var(--shadow-lg);
-}
-
-.desk.offline {
-  background: rgba(255, 255, 255, 0.55);
-}
-
-.desk.offline .name {
-  color: var(--color-text-secondary);
-}
-
-.deskTop {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
+.areaFloor {
+  grid-area: floor;
   min-width: 0;
 }
 
-.who {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
+.areaQueue {
+  grid-area: queue;
   min-width: 0;
 }
 
-.name {
-  max-width: 100%;
-  font-size: 1.08rem;
-  font-weight: 800;
-  line-height: 1.3;
-  color: var(--color-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.areaLog {
+  grid-area: log;
+  min-width: 0;
 }
 
-.role {
-  max-width: 100%;
-  margin-top: -0.1rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* the phone's list instead of the floor (below) */
+.areaTeam {
+  grid-area: team;
+  min-width: 0;
+  display: none;
 }
 
-.folder {
-  max-width: 100%;
-  margin-bottom: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--color-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.detail {
-  margin: 0;
-  padding: 0.55rem 0.7rem;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--c) 10%, rgba(246, 252, 253, 0.9));
-  border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
-  font-size: 0.86rem;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-
-.deskFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: auto;
-  padding-right: 1.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
-}
-
-.mode {
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  font-family: var(--font-ui);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  background: rgba(255, 255, 255, 0.7);
-  white-space: nowrap;
-}
-
-.ago {
-  white-space: nowrap;
-}
-
-.enter {
-  position: absolute;
-  right: 1rem;
-  bottom: 0.85rem;
-  font-size: 0.95rem;
-  color: var(--color-primary-dark);
-  opacity: 0.5;
-  transition: transform 0.25s var(--ease-out), opacity 0.25s var(--ease-out);
-}
-
-.desk:hover .enter,
-.desk:focus-visible .enter {
-  opacity: 1;
-  transform: translateX(3px);
-}
-
-/* the empty desk at the end: hire someone */
-.emptyDesk {
-  flex: 1;
-  min-height: 200px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 1.25rem;
-  border-radius: var(--radius-lg);
-  border: 2px dashed var(--color-border-strong);
-  background: rgba(255, 255, 255, 0.35);
-  font: inherit;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out), transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
-}
-
-.plus {
-  width: 3rem;
-  height: 3rem;
-  display: grid;
-  place-items: center;
-  margin-bottom: 0.3rem;
-  border-radius: 50%;
-  background: var(--gradient-primary);
-  color: var(--color-text-primary);
-  font-size: 1.35rem;
-  font-weight: 700;
-  box-shadow: 0 6px 18px -6px rgba(105, 158, 174, 0.8);
-  transition: transform 0.25s var(--ease-out);
-}
-
-.emptyDeskTitle {
-  font-weight: 800;
-  font-size: 1rem;
-  color: var(--color-text-primary);
-}
-
-.emptyDeskHint {
-  font-size: 0.8rem;
-  color: var(--color-text-secondary);
-}
-
-.emptyDesk:hover,
-.emptyDesk:focus-visible {
-  border-color: var(--color-primary-dark);
-  background: rgba(220, 239, 245, 0.6);
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-glow);
-}
-
-.emptyDesk:hover .plus,
-.emptyDesk:focus-visible .plus {
-  transform: rotate(90deg) scale(1.05);
-}
-
-/* loading */
-.skeleton {
-  height: 200px;
-  border-radius: var(--radius-lg);
+.floorSkeleton {
+  height: 320px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--color-border);
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.5) 25%, rgba(220, 239, 245, 0.9) 50%, rgba(255, 255, 255, 0.5) 75%);
   background-size: 200% 100%;
   animation: cf-shimmer 1.6s linear infinite;
+}
+
+.statLimit {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-accent);
 }
 
 /* no employees yet */
@@ -635,6 +401,16 @@
 /* ---------- responsive ---------- */
 
 @media (max-width: 1100px) {
+  /* one column: what waits for you first, then the floor, then the log */
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'queue'
+      'floor'
+      'log';
+  }
+
   .hero {
     grid-template-columns: 1fr;
   }
@@ -647,6 +423,36 @@
 
   .statGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* phones (D6): 等你處理 on top, then the team as a list, then 剛剛發生; no
+   seat map, no hero */
+@media (max-width: 760px) {
+  .hero {
+    display: none;
+  }
+
+  .board {
+    gap: 1rem;
+    grid-template-areas:
+      'queue'
+      'team'
+      'floor'
+      'log';
+  }
+
+  .areaFloor {
+    display: none;
+  }
+
+  /* no one hired yet: the floor area holds the welcome, keep it */
+  .areaFloorEmpty {
+    display: block;
+  }
+
+  .areaTeam {
+    display: block;
   }
 }
 
@@ -665,14 +471,6 @@
 
   .stats {
     border-radius: var(--radius-lg);
-  }
-
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .emptyDesk {
-    min-height: 140px;
   }
 
   .empty {

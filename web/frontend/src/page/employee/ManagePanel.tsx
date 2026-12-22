@@ -12,6 +12,8 @@ interface ManagePanelProps {
   status: EmployeeStatusInfo
   busy: SeatAction | null
   startButton: ReactNode
+  // why 上班 is off now (office.maxActive reached); '' when it is not
+  startBlocked: string
   onInterrupt: () => void
   onRestart: () => void
   onStop: () => void
@@ -25,6 +27,7 @@ export default function ManagePanel({
   status,
   busy,
   startButton,
+  startBlocked,
   onInterrupt,
   onRestart,
   onStop,
@@ -68,6 +71,7 @@ export default function ManagePanel({
               : '他現在下班了。上班後會在 tmux 裡開啟 claude，接著上一次的工作階段。'}
           </p>
           {startButton}
+          {startBlocked && <p className={styles.actionHint} role="note">{startBlocked}。</p>}
         </div>
       )}
 

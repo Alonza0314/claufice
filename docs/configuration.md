@@ -35,6 +35,7 @@ Every field is optional; a missing one takes the default.
 | `claudePath` | `claude` | The claude CLI, looked up in `PATH`. |
 | `tmuxPath` | `tmux` | The tmux binary, looked up in `PATH`. |
 | `tmuxSocket` | `claufice` | The tmux socket name (`tmux -L claufice`), kept apart from your own tmux. |
+| `maxActive` | `0` | How many employees may be at work (have a running session) at once; `0` is no limit. Hiring, starting and rehiring past it answer 409; restart is not limited; at boot the oldest on-duty employees resume up to it and the rest go off duty. |
 
 `~` at the start of `root` and `dataDir` is your home directory.
 

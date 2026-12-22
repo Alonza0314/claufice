@@ -126,22 +126,32 @@ func (p *Processor) stopSession(id string) error {
 	return nil
 }
 
-// stopLocked clears OnDuty, then ends the session if there is one.
-func (p *Processor) stopLocked(id string) (*model.Employee, *model.ErrorDetail) {
-	if _, errD := p.employee(id); errD != nil {
+// stopLocked clears OnDuty, closes the pending approvals, then ends the
+// session if there is one. With record, an employee who was on duty or
+// running gets a "stopped" activity.
+func (p *Processor) stopLocked(id string, record bool) (*model.Employee, *model.ErrorDetail) {
+	before, errD := p.employee(id)
+	if errD != nil {
 		return nil, errD
 	}
 	if _, err := p.Db().UpdateEmployee(id, setOnDuty(false)); err != nil {
 		p.OffLog.Errorf("Failed to mark %s off duty: %v", id, err)
 		return nil, errDetail(http.StatusInternalServerError, "Failed to save the employee")
 	}
-	if p.office.runner.Exists(id) {
+	p.closeApprovals(id, "")
+	running := p.office.runner.Exists(id)
+	if running {
 		if err := p.stopSession(id); err != nil {
 			p.OffLog.Errorf("Failed to stop %s: %v", id, err)
+			p.notify(TopicEmployees)
 			return nil, errDetail(http.StatusInternalServerError, "Failed to stop the session")
 		}
 		p.OffLog.Infof("Stopped %s", id)
 	}
+	if record && (running || before.OnDuty) {
+		p.recordEvent(model.ActivityStopped, id, before.Name, "")
+	}
+	p.notify(TopicEmployees)
 	// re-read: the SessionEnd hook may have arrived meanwhile
 	return p.employee(id)
 }
@@ -150,7 +160,7 @@ func (p *Processor) stopLocked(id string) (*model.Employee, *model.ErrorDetail) 
 func (p *Processor) StopEmployee(id string) (*model.ResponseEmployee, *model.ErrorDetail) {
 	p.office.mu.Lock()
 	defer p.office.mu.Unlock()
-	e, errD := p.stopLocked(id)
+	e, errD := p.stopLocked(id, true)
 	if errD != nil {
 		return nil, errD
 	}
@@ -166,12 +176,14 @@ func (p *Processor) RestartEmployee(id string) (*model.ResponseEmployee, *model.
 	if _, errD := p.employee(id); errD != nil {
 		return nil, errD
 	}
+	p.closeApprovals(id, "")
 	if p.office.runner.Exists(id) {
-		if _, errD := p.stopLocked(id); errD != nil {
+		if _, errD := p.stopLocked(id, true); errD != nil {
 			return nil, errD
 		}
 	}
-	return p.startLocked(id)
+	// not limited by office.maxActive: the employee was at work already
+	return p.startLocked(id, startOptions{ignoreMax: true})
 }
 
 // InterruptEmployee presses Esc in the session (B5); 409 if not running.
@@ -191,7 +203,8 @@ func (p *Processor) InterruptEmployee(id string) *model.ErrorDetail {
 }
 
 // ResumeOnDuty starts every OnDuty employee whose session does not exist
-// (B6, when the backend starts). Failures are logged only.
+// (B6, when the backend starts), oldest first up to office.maxActive (the
+// rest go off duty, B7). Failures are logged only.
 func (p *Processor) ResumeOnDuty() {
 	p.office.mu.Lock()
 	defer p.office.mu.Unlock()
@@ -200,14 +213,38 @@ func (p *Processor) ResumeOnDuty() {
 		p.OffLog.Errorf("Failed to list the employees to resume: %v", err)
 		return
 	}
+	sort.Slice(list, func(i, j int) bool {
+		if !list[i].CreatedAt.Equal(list[j].CreatedAt) {
+			return list[i].CreatedAt.Before(list[j].CreatedAt)
+		}
+		return list[i].ID < list[j].ID
+	})
+	limit := p.office.cfg.MaxActive
+	active := 0
+	var resume []*model.Employee
 	for _, e := range list {
-		if !e.OnDuty || p.office.runner.Exists(e.ID) {
+		if p.office.runner.Exists(e.ID) {
+			active++
+		} else if e.OnDuty {
+			resume = append(resume, e)
+		}
+	}
+	for _, e := range resume {
+		if limit > 0 && active >= limit {
+			if _, err := p.Db().UpdateEmployee(e.ID, setOnDuty(false)); err != nil {
+				p.OffLog.Errorf("Failed to mark %s off duty: %v", e.ID, err)
+				continue
+			}
+			p.OffLog.Warnf("Not resuming %s: office.maxActive (%d) reached, off duty", e.ID, limit)
+			p.recordEvent(model.ActivityStopped, e.ID, e.Name, "maxActive")
+			p.notify(TopicEmployees)
 			continue
 		}
-		if _, errD := p.startLocked(e.ID); errD != nil {
+		if _, errD := p.startLocked(e.ID, startOptions{detail: "resume", ignoreMax: true}); errD != nil {
 			p.OffLog.Errorf("Failed to resume %s: %s", e.ID, errD.Detail)
 			continue
 		}
+		active++
 		p.OffLog.Infof("Resumed %s (on duty, no session)", e.ID)
 	}
 }
@@ -267,6 +304,7 @@ func (p *Processor) UpdateProfile(id string, req *model.Profile) (*model.Profile
 		return nil, errDetail(http.StatusInternalServerError, "Failed to save the employee")
 	}
 	p.OffLog.Infof("Updated the profile of %s", id)
+	p.notify(TopicEmployees)
 	// unlocked GetProfile reads only
 	return p.GetProfile(id)
 }
@@ -315,7 +353,7 @@ func (p *Processor) formerResponse(f *model.Former) model.ResponseFormer {
 func (p *Processor) DismissEmployee(id string) (*model.ResponseFormer, *model.ErrorDetail) {
 	p.office.mu.Lock()
 	defer p.office.mu.Unlock()
-	e, errD := p.stopLocked(id)
+	e, errD := p.stopLocked(id, false)
 	if errD != nil {
 		return nil, errD
 	}
@@ -384,6 +422,8 @@ func (p *Processor) DismissEmployee(id string) (*model.ResponseFormer, *model.Er
 		return nil, errDetail(http.StatusInternalServerError, "Failed to save the dismissal")
 	}
 	p.OffLog.Infof("Dismissed %s (%s): folder in %s", id, e.Name, dst)
+	p.recordEvent(model.ActivityDismissed, id, e.Name, "")
+	p.notify(TopicEmployees)
 	r := p.formerResponse(f)
 	return &r, nil
 }
@@ -498,10 +538,17 @@ func (p *Processor) RehireEmployee(formerID string) (*model.ResponseEmployee, *m
 		return nil, errDetail(http.StatusInternalServerError, "Failed to save the employee")
 	}
 	p.OffLog.Infof("Rehired %s (%s) from %s", e.ID, e.Name, formerID)
+	p.recordEvent(model.ActivityRehired, e.ID, e.Name, "")
+	p.notify(TopicEmployees)
 
-	started, errD := p.startLocked(e.ID)
+	started, errD := p.startLocked(e.ID, startOptions{})
 	if errD != nil {
-		return nil, errDetail(http.StatusInternalServerError, "The employee was rehired but could not start: %s", errD.Detail)
+		status := http.StatusInternalServerError
+		if errD.HttpStatus == http.StatusConflict {
+			// office.maxActive reached (B7): rehired, off duty
+			status = http.StatusConflict
+		}
+		return nil, errDetail(status, "The employee was rehired but could not start: %s", errD.Detail)
 	}
 	return started, nil
 }
@@ -570,5 +617,6 @@ func (p *Processor) DeleteFormer(formerID string, req *model.RequestDeleteFormer
 		return errDetail(http.StatusInternalServerError, "Failed to delete the record")
 	}
 	p.OffLog.Infof("Deleted former employee %s (folder %s, transcripts %q)", formerID, dir, transcripts)
+	p.recordEvent(model.ActivityDeleted, f.EmployeeID, f.Name, "")
 	return nil
 }

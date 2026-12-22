@@ -37,10 +37,12 @@ interface HireDialogProps {
   onClose: () => void
   // creates the employee; resolves when done (it may navigate away)
   onSubmit: (input: HireInput) => Promise<void>
+  // why nobody more can start now (office.maxActive reached); '' when they can
+  limitReason?: string
 }
 
 // The "新增員工" dialog. Mount it only while open, so it starts empty.
-export default function HireDialog({ onClose, onSubmit }: HireDialogProps) {
+export default function HireDialog({ onClose, onSubmit, limitReason = '' }: HireDialogProps) {
   const [name, setName] = useState('')
   const [folder, setFolder] = useState('')
   // once the folder is typed by hand, the name no longer fills it
@@ -59,7 +61,7 @@ export default function HireDialog({ onClose, onSubmit }: HireDialogProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!nameTrimmed || !folderValid || creating) return
+    if (!nameTrimmed || !folderValid || creating || limitReason) return
     setCreating(true)
     try {
       await onSubmit({ name: nameTrimmed, folder, permissionMode })
@@ -144,9 +146,16 @@ export default function HireDialog({ onClose, onSubmit }: HireDialogProps) {
           </div>
         </fieldset>
 
+        {limitReason && (
+          <p className={styles.limit} role="alert">
+            <span className={styles.limitMark} aria-hidden="true">!</span>
+            {limitReason}，才能建立新員工（建立後會直接上班）。
+          </p>
+        )}
+
         <div className={styles.actions}>
           <Button variant="secondary" onClick={onClose}>取消</Button>
-          <Button type="submit" disabled={creating || !nameTrimmed || !folderValid}>
+          <Button type="submit" disabled={creating || !nameTrimmed || !folderValid || limitReason !== ''}>
             {creating ? '建立中…' : '建立並開始上班'}
           </Button>
         </div>

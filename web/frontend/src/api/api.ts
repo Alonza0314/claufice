@@ -23,6 +23,78 @@ import type { RequestArgs } from './base';
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, BaseAPI, RequiredError, operationServerMap } from './base';
 
+export interface ActivityEvent {
+    'id': number;
+    'at': string;
+    'kind': ActivityKind;
+    'employeeId': string;
+    /**
+     * The name at the time
+     */
+    'employeeName': string;
+    'detail': string;
+}
+
+
+export interface ActivityEventList {
+    'events': Array<ActivityEvent>;
+}
+
+export const ActivityKind = {
+    Hired: 'hired',
+    Started: 'started',
+    Stopped: 'stopped',
+    Exited: 'exited',
+    Finished: 'finished',
+    Failed: 'failed',
+    ApprovalRequested: 'approvalRequested',
+    Approved: 'approved',
+    Denied: 'denied',
+    Dismissed: 'dismissed',
+    Rehired: 'rehired',
+    Deleted: 'deleted',
+} as const;
+
+export type ActivityKind = typeof ActivityKind[keyof typeof ActivityKind];
+
+
+export interface Approval {
+    'id': string;
+    'employeeId': string;
+    'employeeName': string;
+    'toolName': string;
+    /**
+     * One line (the Bash command, the file path, the URL, ...); may be empty
+     */
+    'summary': string;
+    /**
+     * The tool\'s input as indented JSON text, at most 16 KB; plain text, never HTML
+     */
+    'toolInput': string;
+    'createdAt': string;
+    /**
+     * After this the request goes back to the terminal only
+     */
+    'expiresAt': string;
+}
+export interface ApprovalDecision {
+    'decision': ApprovalDecisionDecisionEnum;
+    /**
+     * Why it was denied, told to claude; only with deny
+     */
+    'message'?: string;
+}
+
+export const ApprovalDecisionDecisionEnum = {
+    Allow: 'allow',
+    Deny: 'deny',
+} as const;
+
+export type ApprovalDecisionDecisionEnum = typeof ApprovalDecisionDecisionEnum[keyof typeof ApprovalDecisionDecisionEnum];
+
+export interface ApprovalList {
+    'approvals': Array<Approval>;
+}
 export interface CreateEmployeeRequest {
     'name': string;
     'folder': string;
@@ -53,15 +125,15 @@ export interface Employee {
      */
     'sessionId': string;
     /**
-     * The last hook event (SessionStart, Stop, ...); empty if none yet
+     * The last hook event (SessionStart, Stop, PermissionRequest, ...), or PermissionDecided after an approval was answered on the web; empty if none yet 
      */
     'lastEvent': string;
     /**
-     * More about the last event: the notification_type of a Notification (permission_prompt, idle_prompt, elicitation_dialog, ...), the tool_name of PreToolUse / PostToolUse; empty otherwise 
+     * More about the last event: the notification_type of a Notification (permission_prompt, idle_prompt, elicitation_dialog, ...), the tool_name of PreToolUse / PostToolUse / PermissionRequest, allow or deny for PermissionDecided; empty otherwise 
      */
     'lastEventDetail': string;
     /**
-     * The message of the last Notification (e.g. \"Claude needs your permission to use Bash\"); empty otherwise
+     * The message of the last Notification (e.g. \"Claude needs your permission to use Bash\"), the summary of a PermissionRequest; empty otherwise 
      */
     'lastEventMessage': string;
     'lastEventAt'?: string;
@@ -73,11 +145,23 @@ export interface Employee {
      * Whether the employee should be at work: set by start, cleared by stop, dismiss and claude exiting on its own (SessionEnd, reason not \"clear\"). onDuty without running means claude ended unexpectedly; the backend starts every onDuty employee again when it starts. 
      */
     'onDuty': boolean;
+    /**
+     * Finished (Stop / StopFailure) while no terminal was open, and no terminal opened since 
+     */
+    'unseen': boolean;
     'createdAt': string;
 }
 
 
 export interface EmployeeList {
+    /**
+     * office.maxActive, how many may be at work at once; 0 = no limit
+     */
+    'maxActive': number;
+    /**
+     * How many sessions run right now
+     */
+    'active': number;
     'employees': Array<Employee>;
 }
 export interface FormerEmployee {
@@ -184,6 +268,47 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(createEmployeeRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Answers the waiting PermissionRequest hook. 404 when it is gone: answered in the terminal, expired, or the employee went off duty. 
+         * @summary Allow or deny a pending approval
+         * @param {string} approvalId 
+         * @param {ApprovalDecision} approvalDecision 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        decideApproval: async (approvalId: string, approvalDecision: ApprovalDecision, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'approvalId' is not null or undefined
+            assertParamExists('decideApproval', 'approvalId', approvalId)
+            // verify required parameter 'approvalDecision' is not null or undefined
+            assertParamExists('decideApproval', 'approvalDecision', approvalDecision)
+            const localVarPath = `/api/approvals/{approvalId}`
+                .replace('{approvalId}', encodeURIComponent(String(approvalId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(approvalDecision, localVarRequestOptions, configuration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -408,6 +533,38 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
+         * Permission requests the employees\' claude sessions are waiting on (PermissionRequest hook), oldest first. Each is also answerable in the employee\'s terminal. Kept in memory only. 
+         * @summary Pending approvals
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listApprovals: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/approvals`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Every employee, oldest first. `running` is asked from tmux on each call.
          * @summary List employees
          * @param {*} [options] Override http request option.
@@ -440,6 +597,43 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
+         * The office\'s activity log, newest first (the last 500 are kept).
+         * @summary Recent activity
+         * @param {number} [limit] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEvents: async (limit?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/events`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            if (limit !== undefined) {
+                localVarQueryParameter['limit'] = limit;
+            }
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Every dismissed employee, most recently dismissed first.
          * @summary Former employees
          * @param {*} [options] Override http request option.
@@ -447,6 +641,38 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
          */
         listFormer: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/api/former`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Upgrades to a WebSocket that tells the browser what changed (see docs/claude-office/phase3.md). Server to browser only: text frames `{\"type\":\"changed\",\"topics\":[\"employees\",\"approvals\",\"events\"]}`, coalesced to at most one every 200 ms; then read those APIs again. The Origin must be this site. Not for the generated client. 
+         * @summary Live changes (WebSocket)
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        liveSocket: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/live`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -567,7 +793,7 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
-         * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+         * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message); when office.maxActive is reached, still rehired but off duty (409 with a message). 
          * @summary Rehire
          * @param {string} formerId The former employee\&#39;s folder name under .former
          * @param {*} [options] Override http request option.
@@ -810,6 +1036,20 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Answers the waiting PermissionRequest hook. 404 when it is gone: answered in the terminal, expired, or the employee went off duty. 
+         * @summary Allow or deny a pending approval
+         * @param {string} approvalId 
+         * @param {ApprovalDecision} approvalDecision 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async decideApproval(approvalId: string, approvalDecision: ApprovalDecision, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.decideApproval(approvalId, approvalDecision, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.decideApproval']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
          * @summary Delete for good
          * @param {string} formerId The former employee\&#39;s folder name under .former
@@ -888,6 +1128,18 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Permission requests the employees\' claude sessions are waiting on (PermissionRequest hook), oldest first. Each is also answerable in the employee\'s terminal. Kept in memory only. 
+         * @summary Pending approvals
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listApprovals(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApprovalList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listApprovals(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.listApprovals']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Every employee, oldest first. `running` is asked from tmux on each call.
          * @summary List employees
          * @param {*} [options] Override http request option.
@@ -900,6 +1152,19 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * The office\'s activity log, newest first (the last 500 are kept).
+         * @summary Recent activity
+         * @param {number} [limit] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listEvents(limit?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ActivityEventList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listEvents(limit, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.listEvents']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Every dismissed employee, most recently dismissed first.
          * @summary Former employees
          * @param {*} [options] Override http request option.
@@ -909,6 +1174,18 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.listFormer(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.listFormer']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Upgrades to a WebSocket that tells the browser what changed (see docs/claude-office/phase3.md). Server to browser only: text frames `{\"type\":\"changed\",\"topics\":[\"employees\",\"approvals\",\"events\"]}`, coalesced to at most one every 200 ms; then read those APIs again. The Origin must be this site. Not for the generated client. 
+         * @summary Live changes (WebSocket)
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async liveSocket(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.liveSocket(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.liveSocket']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -949,7 +1226,7 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+         * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message); when office.maxActive is reached, still rehired but off duty (409 with a message). 
          * @summary Rehire
          * @param {string} formerId The former employee\&#39;s folder name under .former
          * @param {*} [options] Override http request option.
@@ -1047,6 +1324,17 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.createEmployee(createEmployeeRequest, options).then((request) => request(axios, basePath));
         },
         /**
+         * Answers the waiting PermissionRequest hook. 404 when it is gone: answered in the terminal, expired, or the employee went off duty. 
+         * @summary Allow or deny a pending approval
+         * @param {string} approvalId 
+         * @param {ApprovalDecision} approvalDecision 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        decideApproval(approvalId: string, approvalDecision: ApprovalDecision, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.decideApproval(approvalId, approvalDecision, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
          * @summary Delete for good
          * @param {string} formerId The former employee\&#39;s folder name under .former
@@ -1107,6 +1395,15 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.interruptEmployee(id, options).then((request) => request(axios, basePath));
         },
         /**
+         * Permission requests the employees\' claude sessions are waiting on (PermissionRequest hook), oldest first. Each is also answerable in the employee\'s terminal. Kept in memory only. 
+         * @summary Pending approvals
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listApprovals(options?: RawAxiosRequestConfig): AxiosPromise<ApprovalList> {
+            return localVarFp.listApprovals(options).then((request) => request(axios, basePath));
+        },
+        /**
          * Every employee, oldest first. `running` is asked from tmux on each call.
          * @summary List employees
          * @param {*} [options] Override http request option.
@@ -1116,6 +1413,16 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.listEmployees(options).then((request) => request(axios, basePath));
         },
         /**
+         * The office\'s activity log, newest first (the last 500 are kept).
+         * @summary Recent activity
+         * @param {number} [limit] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEvents(limit?: number, options?: RawAxiosRequestConfig): AxiosPromise<ActivityEventList> {
+            return localVarFp.listEvents(limit, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Every dismissed employee, most recently dismissed first.
          * @summary Former employees
          * @param {*} [options] Override http request option.
@@ -1123,6 +1430,15 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         listFormer(options?: RawAxiosRequestConfig): AxiosPromise<FormerList> {
             return localVarFp.listFormer(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Upgrades to a WebSocket that tells the browser what changed (see docs/claude-office/phase3.md). Server to browser only: text frames `{\"type\":\"changed\",\"topics\":[\"employees\",\"approvals\",\"events\"]}`, coalesced to at most one every 200 ms; then read those APIs again. The Origin must be this site. Not for the generated client. 
+         * @summary Live changes (WebSocket)
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        liveSocket(options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.liveSocket(options).then((request) => request(axios, basePath));
         },
         /**
          * Signs in and sets the session cookies (see the API description).
@@ -1153,7 +1469,7 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.refreshSession(options).then((request) => request(axios, basePath));
         },
         /**
-         * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+         * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message); when office.maxActive is reached, still rehired but off duty (409 with a message). 
          * @summary Rehire
          * @param {string} formerId The former employee\&#39;s folder name under .former
          * @param {*} [options] Override http request option.
@@ -1232,6 +1548,18 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * Answers the waiting PermissionRequest hook. 404 when it is gone: answered in the terminal, expired, or the employee went off duty. 
+     * @summary Allow or deny a pending approval
+     * @param {string} approvalId 
+     * @param {ApprovalDecision} approvalDecision 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public decideApproval(approvalId: string, approvalDecision: ApprovalDecision, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).decideApproval(approvalId, approvalDecision, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
      * @summary Delete for good
      * @param {string} formerId The former employee\&#39;s folder name under .former
@@ -1298,6 +1626,16 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * Permission requests the employees\' claude sessions are waiting on (PermissionRequest hook), oldest first. Each is also answerable in the employee\'s terminal. Kept in memory only. 
+     * @summary Pending approvals
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public listApprovals(options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).listApprovals(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Every employee, oldest first. `running` is asked from tmux on each call.
      * @summary List employees
      * @param {*} [options] Override http request option.
@@ -1308,6 +1646,17 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * The office\'s activity log, newest first (the last 500 are kept).
+     * @summary Recent activity
+     * @param {number} [limit] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public listEvents(limit?: number, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).listEvents(limit, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Every dismissed employee, most recently dismissed first.
      * @summary Former employees
      * @param {*} [options] Override http request option.
@@ -1315,6 +1664,16 @@ export class DefaultApi extends BaseAPI {
      */
     public listFormer(options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).listFormer(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Upgrades to a WebSocket that tells the browser what changed (see docs/claude-office/phase3.md). Server to browser only: text frames `{\"type\":\"changed\",\"topics\":[\"employees\",\"approvals\",\"events\"]}`, coalesced to at most one every 200 ms; then read those APIs again. The Origin must be this site. Not for the generated client. 
+     * @summary Live changes (WebSocket)
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public liveSocket(options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).liveSocket(options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1349,7 +1708,7 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
-     * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+     * Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message); when office.maxActive is reached, still rehired but off duty (409 with a message). 
      * @summary Rehire
      * @param {string} formerId The former employee\&#39;s folder name under .former
      * @param {*} [options] Override http request option.

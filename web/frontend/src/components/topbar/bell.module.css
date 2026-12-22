@@ -67,7 +67,7 @@
   top: calc(100% + 0.6rem);
   right: -0.5rem;
   z-index: 30;
-  width: min(360px, calc(100vw - 1.5rem));
+  width: min(380px, calc(100vw - 1.5rem));
   padding: 0.85rem 0.75rem 0.75rem;
   border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, 0.94);
@@ -117,11 +117,15 @@
   list-style: none;
   margin: 0.4rem 0 0;
   padding: 0;
-  max-height: 50vh;
+  max-height: min(60vh, 34rem);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+.approval {
+  padding: 0.15rem 0.1rem 0.3rem;
 }
 
 .item {
@@ -278,4 +282,25 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* phones: the bell may sit anywhere in the wrapped top bar, so the panel
+   hangs from the bar itself (sticky, its containing block), edge to edge */
+@media (max-width: 760px) {
+  .root {
+    position: static;
+  }
+
+  .panel {
+    top: calc(100% + 0.4rem);
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    max-height: calc(100dvh - 9rem);
+    overflow-y: auto;
+  }
+
+  .list {
+    max-height: none;
+  }
 }

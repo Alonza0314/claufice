@@ -58,6 +58,9 @@ func (b *backend) handleTerminalSocket(c *gin.Context) {
 	defer func() { _ = conn.CloseNow() }()
 	conn.SetReadLimit(terminalReadLimit)
 
+	// an open terminal: the employee is seen
+	defer b.Processor.TerminalOpened(id)()
+
 	att, err := b.Processor.Attach(id, runner.DefaultCols, runner.DefaultRows)
 	if err != nil {
 		b.OffLog.Errorf("Failed to attach to %s: %v", id, err)

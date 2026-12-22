@@ -107,6 +107,9 @@ type OfficeIE struct {
 	TmuxPath string `yaml:"tmuxPath"`
 	// TmuxSocket is the tmux -L socket name, apart from the user's own tmux
 	TmuxSocket string `yaml:"tmuxSocket"`
+	// MaxActive is how many employees may be at work (have a session) at
+	// once; 0 (the default) is no limit
+	MaxActive int `yaml:"maxActive"`
 }
 
 // DefaultOffice is used for every office field left empty.
@@ -119,7 +122,7 @@ var DefaultOffice = OfficeIE{
 }
 
 // WithDefaults returns o with every empty field replaced by its
-// DefaultOffice value.
+// DefaultOffice value (a negative MaxActive is 0, no limit).
 func (o OfficeIE) WithDefaults() OfficeIE {
 	d := DefaultOffice
 	pick := func(v, def string) string {
@@ -134,6 +137,7 @@ func (o OfficeIE) WithDefaults() OfficeIE {
 		ClaudePath: pick(o.ClaudePath, d.ClaudePath),
 		TmuxPath:   pick(o.TmuxPath, d.TmuxPath),
 		TmuxSocket: pick(o.TmuxSocket, d.TmuxSocket),
+		MaxActive:  max(o.MaxActive, 0),
 	}
 }
 

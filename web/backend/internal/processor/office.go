@@ -51,6 +51,13 @@ type office struct {
 	// stop is how stop waits for claude to exit
 	stop StopTimings
 
+	// approvals are the pending PermissionRequest hooks
+	approvals *approvalStore
+	// live tells the browsers what changed
+	live *broadcaster
+	// attached counts the open terminals of each employee
+	attached *attachCounter
+
 	// set by InitOffice
 	home         string
 	hookToken    string
@@ -167,11 +174,14 @@ type hookMatcher struct {
 
 // hooksSettings is the --settings file every employee's claude runs with:
 // one command hook per event that POSTs the hook input to the backend. It
-// never blocks claude (|| true, no output).
+// never blocks claude (|| true, no output). The PermissionRequest hook is
+// apart: it waits (up to 600 s) for the user to decide on the web and
+// prints the decision for claude; no output (an error, a timeout, the
+// backend down) leaves the dialog in the terminal.
 func hooksSettings(hookURL string) ([]byte, error) {
-	command := "curl -s -m 2 -X POST --data-binary @- -H 'Content-Type: application/json'" +
-		` -H "X-Claufice-Employee: $CLAUFICE_EMPLOYEE" -H "X-Claufice-Token: $CLAUFICE_HOOK_TOKEN"` +
-		" '" + hookURL + "' >/dev/null 2>&1 || true"
+	curl := "-X POST --data-binary @- -H 'Content-Type: application/json'" +
+		` -H "X-Claufice-Employee: $CLAUFICE_EMPLOYEE" -H "X-Claufice-Token: $CLAUFICE_HOOK_TOKEN"`
+	command := "curl -s -m 2 " + curl + " '" + hookURL + "' >/dev/null 2>&1 || true"
 	hooks := map[string][]hookMatcher{}
 	for _, event := range hookEvents {
 		m := hookMatcher{Hooks: []hookCommand{{Type: "command", Command: command, Timeout: 5}}}
@@ -180,6 +190,9 @@ func hooksSettings(hookURL string) ([]byte, error) {
 		}
 		hooks[event] = []hookMatcher{m}
 	}
+	// -f: an error answer prints nothing (its body is not hook output)
+	permission := "curl -s -f -m 600 " + curl + " '" + hookURL + "/permission' || true"
+	hooks[permissionHookEvent] = []hookMatcher{{Matcher: "*", Hooks: []hookCommand{{Type: "command", Command: permission, Timeout: 610}}}}
 	return json.MarshalIndent(map[string]any{"hooks": hooks}, "", "  ")
 }
 
@@ -261,11 +274,56 @@ func (p *Processor) ListEmployees() (*model.ResponseEmployeeList, *model.ErrorDe
 		}
 		return list[i].ID < list[j].ID
 	})
-	out := &model.ResponseEmployeeList{Employees: make([]model.ResponseEmployee, 0, len(list))}
+	out := &model.ResponseEmployeeList{
+		MaxActive: p.office.cfg.MaxActive,
+		Employees: make([]model.ResponseEmployee, 0, len(list)),
+	}
 	for _, e := range list {
-		out.Employees = append(out.Employees, p.response(e))
+		r := p.response(e)
+		if r.Running {
+			out.Active++
+		}
+		out.Employees = append(out.Employees, r)
 	}
 	return out, nil
+}
+
+// activeCount is how many employees' sessions run right now, except's not
+// counted.
+func (p *Processor) activeCount(except string) (int, error) {
+	list, err := p.Db().ListEmployees()
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, e := range list {
+		if e.ID != except && p.office.runner.Exists(e.ID) {
+			n++
+		}
+	}
+	return n, nil
+}
+
+// checkMaxActive is a 409 when office.maxActive sessions (except's not
+// counted) already run (B7).
+func (p *Processor) checkMaxActive(except string) *model.ErrorDetail {
+	limit := p.office.cfg.MaxActive
+	if limit <= 0 {
+		return nil
+	}
+	n, err := p.activeCount(except)
+	if err != nil {
+		p.OffLog.Errorf("Failed to count the running employees: %v", err)
+		return errDetail(http.StatusInternalServerError, "Failed to list the employees")
+	}
+	if n >= limit {
+		return maxActiveError(limit)
+	}
+	return nil
+}
+
+func maxActiveError(limit int) *model.ErrorDetail {
+	return errDetail(http.StatusConflict, "同時上班的人數已達上限（%d 人）", limit)
 }
 
 func (p *Processor) GetEmployee(id string) (*model.ResponseEmployee, *model.ErrorDetail) {
@@ -302,6 +360,10 @@ func (p *Processor) CreateEmployee(req *model.RequestCreateEmployee) (*model.Res
 		p.OffLog.Errorf("Failed to read employee %s: %v", req.Folder, err)
 		return nil, errDetail(http.StatusInternalServerError, "Failed to read the employee")
 	}
+	// B7: before anything is created
+	if errD := p.checkMaxActive(""); errD != nil {
+		return nil, errD
+	}
 	// Mkdir (not MkdirAll) fails on an existing folder: never take one over
 	if err := os.Mkdir(dir, 0755); err != nil {
 		if errors.Is(err, os.ErrExist) {
@@ -326,8 +388,10 @@ func (p *Processor) CreateEmployee(req *model.RequestCreateEmployee) (*model.Res
 		return nil, errDetail(http.StatusInternalServerError, "Failed to save the employee")
 	}
 	p.OffLog.Infof("Hired %s (%s, %s)", e.ID, e.Name, e.PermissionMode)
+	p.recordEvent(model.ActivityHired, e.ID, e.Name, "")
+	p.notify(TopicEmployees)
 
-	started, errD := p.startLocked(e.ID)
+	started, errD := p.startLocked(e.ID, startOptions{})
 	if errD != nil {
 		return nil, errDetail(http.StatusInternalServerError, "The employee was created but could not start: %s", errD.Detail)
 	}
@@ -338,7 +402,7 @@ func (p *Processor) CreateEmployee(req *model.RequestCreateEmployee) (*model.Res
 func (p *Processor) StartEmployee(id string) (*model.ResponseEmployee, *model.ErrorDetail) {
 	p.office.mu.Lock()
 	defer p.office.mu.Unlock()
-	return p.startLocked(id)
+	return p.startLocked(id, startOptions{})
 }
 
 // transcriptPath is where the transcript of e's current session is: the
@@ -415,13 +479,27 @@ func (p *Processor) startCommand(claude string, e *model.Employee) []string {
 	return append(cmd, "--permission-mode", e.PermissionMode, "--settings", p.office.settingsPath)
 }
 
-func (p *Processor) startLocked(id string) (*model.ResponseEmployee, *model.ErrorDetail) {
+// startOptions are how startLocked starts.
+type startOptions struct {
+	// detail is the detail of the "started" activity
+	detail string
+	// ignoreMax skips the office.maxActive check (restart, or the caller
+	// checked)
+	ignoreMax bool
+}
+
+func (p *Processor) startLocked(id string, opts startOptions) (*model.ResponseEmployee, *model.ErrorDetail) {
 	e, errD := p.employee(id)
 	if errD != nil {
 		return nil, errD
 	}
 	if p.office.runner.Exists(id) {
 		return nil, errDetail(http.StatusConflict, "Already running")
+	}
+	if !opts.ignoreMax {
+		if errD := p.checkMaxActive(id); errD != nil {
+			return nil, errD
+		}
 	}
 	if !p.office.initialized {
 		return nil, errDetail(http.StatusInternalServerError, "The office is not set up")
@@ -465,6 +543,8 @@ func (p *Processor) startLocked(id string) (*model.ResponseEmployee, *model.Erro
 		p.OffLog.Errorf("Failed to mark %s on duty: %v", id, err)
 		return nil, errDetail(http.StatusInternalServerError, "Started, but failed to save the employee")
 	}
+	p.recordEvent(model.ActivityStarted, id, e.Name, opts.detail)
+	p.notify(TopicEmployees)
 	r := p.response(e)
 	return &r, nil
 }
@@ -472,6 +552,51 @@ func (p *Processor) startLocked(id string) (*model.ResponseEmployee, *model.Erro
 // Attach opens a terminal on the employee's session.
 func (p *Processor) Attach(id string, cols, rows uint16) (runner.Attachment, error) {
 	return p.office.runner.Attach(id, cols, rows)
+}
+
+// attachCounter counts the open terminals of each employee.
+type attachCounter struct {
+	mu sync.Mutex
+	n  map[string]int
+}
+
+func (a *attachCounter) add(id string, delta int) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.n[id] += delta; a.n[id] <= 0 {
+		delete(a.n, id)
+	}
+}
+
+func (a *attachCounter) count(id string) int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.n[id]
+}
+
+// TerminalOpened records an open terminal of employee id: the employee is
+// seen (unseen cleared) and stays so while it is open. Call the returned
+// func when the terminal closes.
+func (p *Processor) TerminalOpened(id string) (closed func()) {
+	p.office.attached.add(id, 1)
+	changed := false
+	if _, err := p.Db().UpdateEmployee(id, func(e *model.Employee) error {
+		changed = e.Unseen
+		e.Unseen = false
+		return nil
+	}); err != nil && !errors.Is(err, context.ErrNotFound) {
+		p.OffLog.Errorf("Failed to mark %s seen: %v", id, err)
+	}
+	if changed {
+		p.notify(TopicEmployees)
+	}
+	var once sync.Once
+	return func() { once.Do(func() { p.office.attached.add(id, -1) }) }
+}
+
+// TerminalsOpen is how many terminals of employee id are open.
+func (p *Processor) TerminalsOpen(id string) int {
+	return p.office.attached.count(id)
 }
 
 // HookTokenValid reports (in constant time) whether token is the hook token.
@@ -509,7 +634,11 @@ func (p *Processor) HandleHook(id string, h *model.HookPayload) *model.ErrorDeta
 	if _, errD := p.employee(id); errD != nil {
 		return errD
 	}
-	_, err := p.Db().UpdateEmployee(id, func(e *model.Employee) error {
+	// exited: claude ended on its own while on duty (stop clears OnDuty
+	// before it ends claude)
+	exited := false
+	e, err := p.Db().UpdateEmployee(id, func(e *model.Employee) error {
+		exited = false
 		switch h.HookEventName {
 		case "SessionStart":
 			// /clear (and --resume) give a new session ID and transcript
@@ -525,7 +654,13 @@ func (p *Processor) HandleHook(id string, h *model.HookPayload) *model.ErrorDeta
 			// follows. Any other reason: claude ended (on its own, or
 			// through stop, which already cleared OnDuty)
 			if h.Reason != "clear" {
+				exited = e.OnDuty
 				e.OnDuty = false
+			}
+		case "Stop", "StopFailure":
+			// done: to look at, unless a terminal is open
+			if p.office.attached.count(id) == 0 {
+				e.Unseen = true
 			}
 		}
 		e.LastEventDetail, e.LastEventMessage = eventDetail(h)
@@ -538,5 +673,27 @@ func (p *Processor) HandleHook(id string, h *model.HookPayload) *model.ErrorDeta
 		return errDetail(http.StatusInternalServerError, "Failed to record the event")
 	}
 	p.OffLog.Debugf("Hook %s of %s (source %q, reason %q, notification %q, tool %q)", h.HookEventName, id, h.Source, h.Reason, h.NotificationType, h.ToolName)
+
+	// a pending approval answered in the terminal: its hook keeps waiting,
+	// so what follows closes it
+	switch h.HookEventName {
+	case "PostToolUse":
+		if h.ToolName != "" {
+			p.closeApprovals(id, h.ToolName)
+		}
+	case "UserPromptSubmit", "Stop", "StopFailure", "SessionEnd":
+		p.closeApprovals(id, "")
+	}
+
+	switch {
+	case h.HookEventName == "Stop":
+		p.recordEvent(model.ActivityFinished, id, e.Name, "")
+	case h.HookEventName == "StopFailure":
+		p.recordEvent(model.ActivityFailed, id, e.Name, "")
+	case h.HookEventName == "SessionEnd" && exited:
+		p.OffLog.Infof("%s exited on its own (%s)", id, h.Reason)
+		p.recordEvent(model.ActivityExited, id, e.Name, h.Reason)
+	}
+	p.notify(TopicEmployees)
 	return nil
 }

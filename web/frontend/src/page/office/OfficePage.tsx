@@ -1,18 +1,19 @@
 import { useCallback, type CSSProperties } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import TopBar from '../../components/topbar/TopBar'
 import Button from '../../components/button/button'
 import Avatar from '../../components/avatar/Avatar'
-import { StatusPill } from '../../components/employeeStatus/EmployeeStatus'
 import { deriveStatus } from '../../components/employeeStatus/status'
-import { describeEvent } from '../../components/employeeStatus/events'
 import NotificationContainer from '../../components/notifications/NotificationContainer'
 import { useNotifications } from '../../hooks/useNotifications'
+import { useNow } from '../../hooks/useNow'
 import { api, extractErrorMessage } from '../../apiClient'
-import type { Employee } from '../../api'
-import { refreshMs, useOffice } from '../../office/officeContext'
+import { pollMs, startLimitReason, useOffice } from '../../office/officeContext'
 import HireDialog, { type HireInput } from './HireDialog'
-import { formatRelative, permissionLabel } from '../../lib/employeeFormat'
+import SeatMap from './SeatMap'
+import WaitingPanel from './WaitingPanel'
+import ActivityLog from './ActivityLog'
+import TeamList from './TeamList'
 import heroUrl from '../../assets/claufice-hero.jpg'
 import styles from './office-page.module.css'
 
@@ -20,45 +21,17 @@ function formatClock(ms: number): string {
   return new Date(ms).toLocaleTimeString('zh-TW', { hour12: false })
 }
 
-function DeskCard({ employee, now, index }: { employee: Employee, now: number, index: number }) {
-  const status = deriveStatus(employee)
-  const ago = formatRelative(employee.lastEventAt, now)
-  return (
-    <li className={styles.deskItem} style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}>
-      <Link
-        className={`${styles.desk} ${styles[status.key]}`}
-        to={`/employees/${encodeURIComponent(employee.id)}`}
-        aria-label={`${employee.name}${employee.title ? `（${employee.title}）` : ''}，${status.label}：${status.detail}`}
-      >
-        <div className={styles.deskTop}>
-          <Avatar status={status.key} size={64} />
-          <div className={styles.who}>
-            <span className={styles.name}>{employee.name}</span>
-            {employee.title && <span className={styles.role}>{employee.title}</span>}
-            <span className={styles.folder}>~/office/{employee.id}</span>
-            <StatusPill status={status.key} label={status.label} size="sm" />
-          </div>
-        </div>
-        <p className={styles.detail} title={describeEvent(employee.lastEvent, employee.lastEventDetail)}>{status.detail}</p>
-        <div className={styles.deskFoot}>
-          <span className={styles.mode}>{permissionLabel(employee.permissionMode)}</span>
-          {ago && employee.lastEventAt && (
-            <time className={styles.ago} dateTime={employee.lastEventAt}>{ago}</time>
-          )}
-        </div>
-        <span className={styles.enter} aria-hidden="true">→</span>
-      </Link>
-    </li>
-  )
-}
-
 export default function OfficePage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { errors, successes, addError, removeNotification } = useNotifications()
   // the shared office watcher (OfficeProvider) reads the team for every page
-  const { employees: team, loading, error, syncedAt, refresh, attention } = useOffice()
+  const {
+    employees: team, loading, error, syncedAt, refresh, attention, queue, events, maxActive, active, live,
+  } = useOffice()
   const employees = loading ? null : team
+  // relative times tick on their own between reads
+  const now = useNow(15_000)
 
   // the hire dialog lives in the URL (?hire=1), so the top bar can open it
   const hireOpen = searchParams.get('hire') === '1'
@@ -98,7 +71,7 @@ export default function OfficePage() {
   // a session that ended on its own (意外結束) is not at work
   const onDuty = (employees ?? []).filter((employee) => employee.running).length
   const working = statuses.filter((key) => key === 'working').length
-  const needsYou = attention.length
+  const needsYou = queue.length
   const failed = attention.filter((employee) => deriveStatus(employee).key === 'error').length
   const loaded = employees !== null
   const show = (value: number) => (loaded ? String(value) : '–')
@@ -150,7 +123,10 @@ export default function OfficePage() {
               </div>
               <div className={styles.stat}>
                 <dt><span className={`${styles.statDot} ${styles.dotIdle}`} aria-hidden="true" />上班中</dt>
-                <dd>{show(onDuty)}</dd>
+                <dd>
+                  {show(maxActive > 0 ? active : onDuty)}
+                  {maxActive > 0 && <span className={styles.statLimit}>/ {maxActive} 上限</span>}
+                </dd>
               </div>
               <div className={styles.stat}>
                 <dt><span className={`${styles.statDot} ${styles.dotWorking}`} aria-hidden="true" />工作中</dt>
@@ -169,71 +145,60 @@ export default function OfficePage() {
               <span className={styles.syncDot} aria-hidden="true" />
               {syncedAt ? `SYNC ${formatClock(syncedAt)}` : 'SYNCING…'}
               <span className={styles.syncEvery}>
-                {error ? `更新失敗：${error}` : `每 ${refreshMs / 1000} 秒更新`}
+                {error ? `更新失敗：${error}` : live === 'open' ? '即時更新' : `每 ${pollMs / 1000} 秒更新`}
               </span>
             </p>
           </div>
         </section>
 
-        <section className={styles.seats} aria-labelledby="seats-title">
-          <div className={styles.sectionHead}>
-            <div>
-              <p className={styles.kicker}>// TEAM</p>
-              <h2 id="seats-title" className={styles.sectionTitle}>座位</h2>
-            </div>
-            {loaded && total > 0 && (
-              <p className={styles.sectionMeta}>點座位進去，在他的終端機裡交代工作</p>
+        <div className={styles.board}>
+          <div className={`${styles.areaFloor} ${loaded && total === 0 ? styles.areaFloorEmpty : ''}`}>
+            {!loaded && <div className={styles.floorSkeleton} aria-busy="true" aria-label="載入中" />}
+
+            {loaded && total === 0 && (
+              <div className={styles.empty}>
+                <div className={styles.emptyAvatar}>
+                  <Avatar status="idle" size={120} />
+                </div>
+                <div className={styles.emptyBody}>
+                  <p className={styles.kicker}>// 0 SESSIONS</p>
+                  <h3 className={styles.emptyTitle}>辦公室還空著，聘用第一位隊友吧</h3>
+                  <p className={styles.emptyText}>
+                    每位員工都是一個在主機上跑的 claude，有自己的資料夾和終端機。
+                    交代工作、看他動手，需要你決定時他會舉手。
+                  </p>
+                  <ul className={styles.emptyChips} aria-label="每位員工有">
+                    <li>tmux session</li>
+                    <li>~/office/&lt;資料夾&gt;</li>
+                    <li>即時狀態</li>
+                  </ul>
+                  <Button onClick={openHire}>＋ 新增第一位員工</Button>
+                </div>
+              </div>
             )}
+
+            {employees && total > 0 && <SeatMap employees={employees} now={now} onHire={openHire} />}
           </div>
 
-          {!loaded && (
-            <ul className={styles.grid} aria-busy="true" aria-label="載入中">
-              {[0, 1, 2].map((key) => (
-                <li key={key} className={styles.skeleton} />
-              ))}
-            </ul>
-          )}
+          <div className={styles.areaQueue}>
+            <WaitingPanel queue={queue} loading={!loaded} now={now} />
+          </div>
 
-          {loaded && total === 0 && (
-            <div className={styles.empty}>
-              <div className={styles.emptyAvatar}>
-                <Avatar status="idle" size={120} />
-              </div>
-              <div className={styles.emptyBody}>
-                <p className={styles.kicker}>// 0 SESSIONS</p>
-                <h3 className={styles.emptyTitle}>辦公室還空著，聘用第一位隊友吧</h3>
-                <p className={styles.emptyText}>
-                  每位員工都是一個在主機上跑的 claude，有自己的資料夾和終端機。
-                  交代工作、看他動手，需要你決定時他會舉手。
-                </p>
-                <ul className={styles.emptyChips} aria-label="每位員工有">
-                  <li>tmux session</li>
-                  <li>~/office/&lt;資料夾&gt;</li>
-                  <li>即時狀態</li>
-                </ul>
-                <Button onClick={openHire}>＋ 新增第一位員工</Button>
-              </div>
+          {employees && total > 0 && (
+            <div className={styles.areaTeam}>
+              <TeamList employees={employees} onHire={openHire} />
             </div>
           )}
 
-          {employees && total > 0 && (
-            <ul className={styles.grid}>
-              {employees.map((employee, index) => (
-                <DeskCard key={employee.id} employee={employee} now={syncedAt ?? 0} index={index} />
-              ))}
-              <li className={styles.deskItem} style={{ animationDelay: `${Math.min(total, 12) * 45}ms` }}>
-                <button type="button" className={styles.emptyDesk} onClick={openHire}>
-                  <span className={styles.plus} aria-hidden="true">＋</span>
-                  <span className={styles.emptyDeskTitle}>新增員工</span>
-                  <span className={styles.emptyDeskHint}>這張桌子還空著</span>
-                </button>
-              </li>
-            </ul>
-          )}
-        </section>
+          <div className={styles.areaLog}>
+            <ActivityLog events={events} now={now} />
+          </div>
+        </div>
       </main>
 
-      {hireOpen && <HireDialog onClose={closeHire} onSubmit={handleCreate} />}
+      {hireOpen && (
+        <HireDialog onClose={closeHire} onSubmit={handleCreate} limitReason={startLimitReason(maxActive, active)} />
+      )}
     </div>
   )
 }

@@ -162,6 +162,32 @@
   background: rgba(220, 239, 245, 0.12);
 }
 
+.quota {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: rgba(220, 239, 245, 0.85);
+  border: 1px solid rgba(220, 239, 245, 0.25);
+  white-space: nowrap;
+}
+
+.quota strong {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #fff;
+}
+
+.quotaFull {
+  border-color: color-mix(in srgb, var(--color-status-waiting) 70%, transparent);
+}
+
+.quotaFull strong {
+  color: var(--color-status-waiting);
+}
+
 @media (max-width: 760px) {
   .inner {
     flex-wrap: wrap;
@@ -169,8 +195,10 @@
     padding: 0.5rem 1rem;
   }
 
+  /* no room on a phone's second row; the office page says it instead */
   .brandTag,
-  .user {
+  .user,
+  .quota {
     display: none;
   }
 

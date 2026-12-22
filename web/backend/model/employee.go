@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 // Permission modes an employee's claude session can run in (never
 // bypassPermissions).
@@ -34,7 +37,10 @@ type Employee struct {
 	LastEventAt      time.Time `json:"lastEventAt"`
 	// OnDuty is whether the employee should be at work: set by start,
 	// cleared by stop, dismiss and claude ending on its own
-	OnDuty    bool      `json:"onDuty"`
+	OnDuty bool `json:"onDuty"`
+	// Unseen is set by Stop / StopFailure while no terminal of the
+	// employee is open, cleared when one opens
+	Unseen    bool      `json:"unseen"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -55,7 +61,9 @@ type ResponseEmployee struct {
 	Running bool `json:"running"`
 	// OnDuty: see Employee. OnDuty without Running means claude ended
 	// unexpectedly
-	OnDuty    bool      `json:"onDuty"`
+	OnDuty bool `json:"onDuty"`
+	// Unseen: see Employee
+	Unseen    bool      `json:"unseen"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -72,6 +80,7 @@ func NewResponseEmployee(e *Employee, running bool) ResponseEmployee {
 		LastEventMessage: e.LastEventMessage,
 		Running:          running,
 		OnDuty:           e.OnDuty,
+		Unseen:           e.Unseen,
 		CreatedAt:        e.CreatedAt,
 	}
 	if !e.LastEventAt.IsZero() {
@@ -82,6 +91,10 @@ func NewResponseEmployee(e *Employee, running bool) ResponseEmployee {
 }
 
 type ResponseEmployeeList struct {
+	// MaxActive is office.maxActive (0 = no limit)
+	MaxActive int `json:"maxActive"`
+	// Active is how many sessions run right now
+	Active    int                `json:"active"`
 	Employees []ResponseEmployee `json:"employees"`
 }
 
@@ -102,4 +115,6 @@ type HookPayload struct {
 	NotificationType string `json:"notification_type"`
 	Message          string `json:"message"`
 	ToolName         string `json:"tool_name"`
+	// ToolInput is the tool's input (PermissionRequest, PreToolUse, ...)
+	ToolInput json.RawMessage `json:"tool_input"`
 }

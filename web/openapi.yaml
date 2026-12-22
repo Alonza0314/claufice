@@ -186,7 +186,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          description: The folder or the employee already exists
+          description: The folder or the employee already exists, or office.maxActive is reached
           content:
             application/json:
               schema:
@@ -237,7 +237,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Already running
+          description: Already running, or office.maxActive is reached
           content:
             application/json:
               schema:
@@ -439,7 +439,9 @@ paths:
         Moves the folder back to `<office.root>/<employeeId>` (claude keys its
         transcripts by that path), makes it an employee again with the same
         conversation, and starts it. 409 when that id or folder is taken. If the
-        start fails, the employee is still rehired (500 with a message).
+        start fails, the employee is still rehired (500 with a message); when
+        office.maxActive is reached, still rehired but off duty (409 with a
+        message).
       operationId: rehireEmployee
       security: [ { cookieAuth: [] } ]
       responses:
@@ -532,6 +534,103 @@ paths:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
 
+  /api/approvals:
+    get:
+      summary: Pending approvals
+      description: |
+        Permission requests the employees' claude sessions are waiting on
+        (PermissionRequest hook), oldest first. Each is also answerable in
+        the employee's terminal. Kept in memory only.
+      operationId: listApprovals
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/approvals/{approvalId}:
+    parameters:
+      - $ref: '#/components/parameters/ApprovalId'
+    post:
+      summary: Allow or deny a pending approval
+      description: |
+        Answers the waiting PermissionRequest hook. 404 when it is gone:
+        answered in the terminal, expired, or the employee went off duty.
+      operationId: decideApproval
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecision'
+      responses:
+        '204':
+          description: Answered
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Already answered or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+
+  /api/events:
+    get:
+      summary: Recent activity
+      description: The office's activity log, newest first (the last 500 are kept).
+      operationId: listEvents
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityEventList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/live:
+    get:
+      summary: Live changes (WebSocket)
+      description: |
+        Upgrades to a WebSocket that tells the browser what changed (see
+        docs/claude-office/phase3.md). Server to browser only: text frames
+        `{"type":"changed","topics":["employees","approvals","events"]}`,
+        coalesced to at most one every 200 ms; then read those APIs again.
+        The Origin must be this site. Not for the generated client.
+      operationId: liveSocket
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '101':
+          description: Switching Protocols
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
 components:
   # add `security: [ { cookieAuth: [] } ]` to any path served behind the
   # backend's auth middleware
@@ -549,6 +648,13 @@ components:
       schema:
         type: string
         pattern: '^[a-z0-9][a-z0-9-]{0,39}$'
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{16}$'
     FormerId:
       name: formerId
       in: path
@@ -629,7 +735,7 @@ components:
       enum: [manual, acceptEdits, plan]
     Employee:
       type: object
-      required: [id, name, title, permissionMode, sessionId, lastEvent, lastEventDetail, lastEventMessage, running, onDuty, createdAt]
+      required: [id, name, title, permissionMode, sessionId, lastEvent, lastEventDetail, lastEventMessage, running, onDuty, unseen, createdAt]
       properties:
         id:
           type: string
@@ -646,16 +752,24 @@ components:
           description: The current claude session ID; empty before the first start
         lastEvent:
           type: string
-          description: The last hook event (SessionStart, Stop, ...); empty if none yet
+          description: |
+            The last hook event (SessionStart, Stop, PermissionRequest, ...),
+            or PermissionDecided after an approval was answered on the web;
+            empty if none yet
         lastEventDetail:
           type: string
           description: |
             More about the last event: the notification_type of a
             Notification (permission_prompt, idle_prompt, elicitation_dialog,
-            ...), the tool_name of PreToolUse / PostToolUse; empty otherwise
+            ...), the tool_name of PreToolUse / PostToolUse /
+            PermissionRequest, allow or deny for PermissionDecided; empty
+            otherwise
         lastEventMessage:
           type: string
-          description: The message of the last Notification (e.g. "Claude needs your permission to use Bash"); empty otherwise
+          description: |
+            The message of the last Notification (e.g. "Claude needs your
+            permission to use Bash"), the summary of a PermissionRequest;
+            empty otherwise
         lastEventAt:
           type: string
           format: date-time
@@ -669,17 +783,102 @@ components:
             stop, dismiss and claude exiting on its own (SessionEnd, reason not
             "clear"). onDuty without running means claude ended unexpectedly;
             the backend starts every onDuty employee again when it starts.
+        unseen:
+          type: boolean
+          description: |
+            Finished (Stop / StopFailure) while no terminal was open, and no
+            terminal opened since
         createdAt:
           type: string
           format: date-time
     EmployeeList:
       type: object
-      required: [employees]
+      required: [employees, maxActive, active]
       properties:
+        maxActive:
+          type: integer
+          description: office.maxActive, how many may be at work at once; 0 = no limit
+        active:
+          type: integer
+          description: How many sessions run right now
         employees:
           type: array
           items:
             $ref: '#/components/schemas/Employee'
+    Approval:
+      type: object
+      required: [id, employeeId, employeeName, toolName, summary, toolInput, createdAt, expiresAt]
+      properties:
+        id:
+          type: string
+        employeeId:
+          type: string
+        employeeName:
+          type: string
+        toolName:
+          type: string
+        summary:
+          type: string
+          description: One line (the Bash command, the file path, the URL, ...); may be empty
+        toolInput:
+          type: string
+          description: The tool's input as indented JSON text, at most 16 KB; plain text, never HTML
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: After this the request goes back to the terminal only
+    ApprovalList:
+      type: object
+      required: [approvals]
+      properties:
+        approvals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Approval'
+    ApprovalDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [allow, deny]
+        message:
+          type: string
+          maxLength: 500
+          description: Why it was denied, told to claude; only with deny
+    ActivityKind:
+      type: string
+      enum: [hired, started, stopped, exited, finished, failed, approvalRequested, approved, denied, dismissed, rehired, deleted]
+    ActivityEvent:
+      type: object
+      required: [id, at, kind, employeeId, employeeName, detail]
+      properties:
+        id:
+          type: integer
+          format: int64
+        at:
+          type: string
+          format: date-time
+        kind:
+          $ref: '#/components/schemas/ActivityKind'
+        employeeId:
+          type: string
+        employeeName:
+          type: string
+          description: The name at the time
+        detail:
+          type: string
+    ActivityEventList:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityEvent'
     CreateEmployeeRequest:
       type: object
       required: [name, folder, permissionMode]

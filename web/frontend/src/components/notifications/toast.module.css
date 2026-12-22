@@ -212,3 +212,11 @@
   70% { box-shadow: 0 0 0 2px var(--c), 0 0 0 9px transparent; }
   100% { box-shadow: 0 0 0 2px var(--c), 0 0 0 2px transparent; }
 }
+
+/* a long command or path: at most three lines in a toast */
+.attentionDetail {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

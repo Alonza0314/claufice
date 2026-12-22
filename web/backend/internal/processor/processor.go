@@ -20,7 +20,8 @@ type ProcessorIE struct {
 	// Office is the office config (defaults already applied or not)
 	Office config.OfficeIE
 	// HookURL is where the hooks POST their events
-	// (http://<host>:<port>/internal/hooks)
+	// (http://<host>:<port>/internal/hooks; the PermissionRequest hook
+	// adds /permission)
 	HookURL string
 	// Runner runs the employees' sessions
 	Runner runner.Runner
@@ -60,6 +61,10 @@ func NewProcessor(ie *ProcessorIE) *Processor {
 			runner:  ie.Runner,
 			mu:      &sync.Mutex{},
 			stop:    DefaultStopTimings,
+
+			approvals: newApprovalStore(),
+			live:      newBroadcaster(),
+			attached:  &attachCounter{n: map[string]int{}},
 		},
 
 		SystemContext: ie.SystemContext,

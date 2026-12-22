@@ -83,3 +83,19 @@ export function formatBytes(bytes: number): string {
   if (unit === 0) return `${value} B`
   return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`
 }
+
+// what a pending approval asks for, in one line: 要使用 Bash：ls -la
+export function approvalLine(approval: { toolName: string, summary: string }): string {
+  const tool = approval.toolName || '工具'
+  return approval.summary ? `要使用 ${tool}：${approval.summary}` : `要使用 ${tool}`
+}
+
+// time left until a deadline: 8 分鐘 / 不到 1 分鐘; '' once it has passed
+export function formatRemaining(value?: string, now = Date.now()): string {
+  const date = parse(value)
+  if (!date) return ''
+  const seconds = Math.round((date.getTime() - now) / 1000)
+  if (seconds <= 0) return ''
+  if (seconds < 60) return '不到 1 分鐘'
+  return `${Math.floor(seconds / 60)} 分鐘`
+}
