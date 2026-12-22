@@ -4,6 +4,12 @@ api.ts
 base.ts
 common.ts
 configuration.ts
+docs/ActivityEvent.md
+docs/ActivityEventList.md
+docs/ActivityKind.md
+docs/Approval.md
+docs/ApprovalDecision.md
+docs/ApprovalList.md
 docs/CreateEmployeeRequest.md
 docs/DefaultApi.md
 docs/DeleteFormerRequest.md

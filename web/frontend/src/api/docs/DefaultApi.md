@@ -5,14 +5,18 @@ All URIs are relative to *http://localhost*
 |Method | HTTP request | Description|
 |------------- | ------------- | -------------|
 |[**createEmployee**](#createemployee) | **POST** /api/employees | Hire an employee|
+|[**decideApproval**](#decideapproval) | **POST** /api/approvals/{approvalId} | Allow or deny a pending approval|
 |[**deleteFormer**](#deleteformer) | **DELETE** /api/former/{formerId} | Delete for good|
 |[**dismissEmployee**](#dismissemployee) | **POST** /api/employees/{id}/dismiss | Dismiss|
 |[**getEmployee**](#getemployee) | **GET** /api/employees/{id} | One employee|
 |[**getMe**](#getme) | **GET** /api/me | The signed-in account|
 |[**getProfile**](#getprofile) | **GET** /api/employees/{id}/profile | Profile|
 |[**interruptEmployee**](#interruptemployee) | **POST** /api/employees/{id}/interrupt | Interrupt the current work|
+|[**listApprovals**](#listapprovals) | **GET** /api/approvals | Pending approvals|
 |[**listEmployees**](#listemployees) | **GET** /api/employees | List employees|
+|[**listEvents**](#listevents) | **GET** /api/events | Recent activity|
 |[**listFormer**](#listformer) | **GET** /api/former | Former employees|
+|[**liveSocket**](#livesocket) | **GET** /api/live | Live changes (WebSocket)|
 |[**login**](#login) | **POST** /api/login | Login|
 |[**logout**](#logout) | **POST** /api/logout | Logout|
 |[**refreshSession**](#refreshsession) | **POST** /api/auth/refresh | Renew the session|
@@ -75,8 +79,67 @@ const { status, data } = await apiInstance.createEmployee(
 |**400** | Bad Request |  -  |
 |**401** | Not signed in, or the session expired |  -  |
 |**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
-|**409** | The folder or the employee already exists |  -  |
+|**409** | The folder or the employee already exists, or office.maxActive is reached |  -  |
 |**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **decideApproval**
+> decideApproval(approvalDecision)
+
+Answers the waiting PermissionRequest hook. 404 when it is gone: answered in the terminal, expired, or the employee went off duty. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration,
+    ApprovalDecision
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let approvalId: string; // (default to undefined)
+let approvalDecision: ApprovalDecision; //
+
+const { status, data } = await apiInstance.decideApproval(
+    approvalId,
+    approvalDecision
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **approvalDecision** | **ApprovalDecision**|  | |
+| **approvalId** | [**string**] |  | defaults to undefined|
+
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**204** | Answered |  -  |
+|**400** | Bad Request |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | Already answered or expired |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -403,6 +466,51 @@ const { status, data } = await apiInstance.interruptEmployee(
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **listApprovals**
+> ApprovalList listApprovals()
+
+Permission requests the employees\' claude sessions are waiting on (PermissionRequest hook), oldest first. Each is also answerable in the employee\'s terminal. Kept in memory only. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+const { status, data } = await apiInstance.listApprovals();
+```
+
+### Parameters
+This endpoint does not have any parameters.
+
+
+### Return type
+
+**ApprovalList**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **listEmployees**
 > EmployeeList listEmployees()
 
@@ -444,6 +552,59 @@ This endpoint does not have any parameters.
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 |**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listEvents**
+> ActivityEventList listEvents()
+
+The office\'s activity log, newest first (the last 500 are kept).
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let limit: number; // (optional) (default to 50)
+
+const { status, data } = await apiInstance.listEvents(
+    limit
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **limit** | [**number**] |  | (optional) defaults to 50|
+
+
+### Return type
+
+**ActivityEventList**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**200** | OK |  -  |
+|**400** | Bad Request |  -  |
 |**401** | Not signed in, or the session expired |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -491,6 +652,52 @@ This endpoint does not have any parameters.
 |**200** | OK |  -  |
 |**401** | Not signed in, or the session expired |  -  |
 |**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **liveSocket**
+> liveSocket()
+
+Upgrades to a WebSocket that tells the browser what changed (see docs/claude-office/phase3.md). Server to browser only: text frames `{\"type\":\"changed\",\"topics\":[\"employees\",\"approvals\",\"events\"]}`, coalesced to at most one every 200 ms; then read those APIs again. The Origin must be this site. Not for the generated client. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+const { status, data } = await apiInstance.liveSocket();
+```
+
+### Parameters
+This endpoint does not have any parameters.
+
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**101** | Switching Protocols |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -645,7 +852,7 @@ No authorization required
 # **rehireEmployee**
 > Employee rehireEmployee()
 
-Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message). 
+Moves the folder back to `<office.root>/<employeeId>` (claude keys its transcripts by that path), makes it an employee again with the same conversation, and starts it. 409 when that id or folder is taken. If the start fails, the employee is still rehired (500 with a message); when office.maxActive is reached, still rehired but off duty (409 with a message). 
 
 ### Example
 
@@ -804,7 +1011,7 @@ const { status, data } = await apiInstance.startEmployee(
 |**401** | Not signed in, or the session expired |  -  |
 |**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
 |**404** | No such employee |  -  |
-|**409** | Already running |  -  |
+|**409** | Already running, or office.maxActive is reached |  -  |
 |**500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
