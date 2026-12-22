@@ -26,7 +26,16 @@ The first time a session starts in a new folder, claude asks whether you trust i
 
 ## The office (辦公室)
 
-The office page shows every employee as a desk: their avatar, name, title, folder, status and when they last did something. The panel next to the picture counts employees, who is on duty, who is working and who needs you. It refreshes every 3 seconds.
+The office page is a floor plan: every employee has a desk with their avatar, name, title, status and what they are doing. The avatar shows the status too — a raised hand and a red frame when they need you, a red screen on an error, a white screen when there is finished work you haven't looked at, typing while working, a cup of coffee when idle, an empty chair off duty. The last desk is empty: click it to hire.
+
+Next to the floor plan:
+
+- **等你處理** lists everything waiting for you, longest waiting first: permission requests you can answer right there (see [Quick approvals](#quick-approvals)), and other employees who need you, with **前往處理** to open their seat.
+- **剛剛發生** is the activity log: hires, going on and off duty, finished work, errors, approvals, dismissals.
+
+The page updates live: the backend pushes every change to the browser. If `office.maxActive` limits how many employees may work at once, the page shows `上班中 a / N`, and hiring or starting someone past the limit is disabled.
+
+On a phone (narrow screens) the office page shows 等你處理 first, then a compact list of the team, then the activity log.
 
 ## The seat (員工座位)
 
@@ -46,6 +55,7 @@ Click a desk to sit at it. The middle of the seat is a live terminal attached to
 | 等你回答 | A tool asks you for input | ✓ |
 | 等你確認 | First start in a new folder: the trust prompt | ✓ |
 | 有事找你 | Any other claude notification | ✓ |
+| 待查看 | Finished while you weren't looking at their terminal; opening the seat clears it | |
 | 做完了 / 等你下一步 | Finished and waiting for your next message | |
 | 出錯 | The last turn failed | ✓ |
 | 意外結束 | claude ended without going off duty (crash, killed) | ✓ |
@@ -63,7 +73,15 @@ When an employee newly needs you (the ✓ rows above), the office tells you in e
 - **The bell** in the top bar lists who needs you, longest waiting first.
 - **At the seat**, a banner above the terminal says what the employee is waiting for, and the terminal takes the keyboard so you can answer right away.
 
-"Finished, waiting for your next message" does not notify.
+"Finished, waiting for your next message" and 待查看 do not notify.
+
+## Quick approvals
+
+When an employee asks permission for an action (run a command, edit a file, fetch a URL, ...), the request shows up in 等你處理 on the office page, in the bell and above the terminal at their seat, with the tool and what it would do (**完整內容** shows the full input). Click **允許** or **拒絕**; when denying you can add a reason, which claude reads. The same question is asked in the terminal at the same time, so you can also answer there; whichever answers first wins.
+
+A request waits about ten minutes; after that it can only be answered in the terminal. Questions with several choices — claude asking you something (AskUserQuestion) or how to carry out a plan — are always answered in the terminal.
+
+Employees who were already at work before you upgraded claufice need a restart (**重新啟動**) to get quick approvals.
 
 ## Managing an employee (管理)
 
