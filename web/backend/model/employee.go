@@ -1,0 +1,86 @@
+package model
+
+import "time"
+
+// Permission modes an employee's claude session can run in (never
+// bypassPermissions).
+const (
+	PermissionManual      = "manual"
+	PermissionAcceptEdits = "acceptEdits"
+	PermissionPlan        = "plan"
+)
+
+// Employee is one employee, stored in the employees bucket under ID.
+type Employee struct {
+	// ID is the folder name under office.root and the tmux session name
+	ID string `json:"id"`
+	// Name is the display name, 1–40 characters
+	Name string `json:"name"`
+	// PermissionMode is manual, acceptEdits or plan
+	PermissionMode string `json:"permissionMode"`
+	// SessionID is the current claude session ID; "" before the first start
+	SessionID string `json:"sessionId"`
+	// TranscriptPath is the transcript_path the hooks reported; never sent
+	// to the browser (the DB stores it apart, see internal/context)
+	TranscriptPath string    `json:"-"`
+	LastEvent      string    `json:"lastEvent"`
+	LastEventAt    time.Time `json:"lastEventAt"`
+	CreatedAt      time.Time `json:"createdAt"`
+}
+
+// ResponseEmployee is the Employee schema of web/openapi.yaml.
+type ResponseEmployee struct {
+	ID             string     `json:"id"`
+	Name           string     `json:"name"`
+	PermissionMode string     `json:"permissionMode"`
+	SessionID      string     `json:"sessionId"`
+	LastEvent      string     `json:"lastEvent"`
+	LastEventAt    *time.Time `json:"lastEventAt,omitempty"`
+	// Running is whether the tmux session exists right now (asked from
+	// tmux, never stored)
+	Running   bool      `json:"running"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// NewResponseEmployee is e as answered to the browser.
+func NewResponseEmployee(e *Employee, running bool) ResponseEmployee {
+	r := ResponseEmployee{
+		ID:             e.ID,
+		Name:           e.Name,
+		PermissionMode: e.PermissionMode,
+		SessionID:      e.SessionID,
+		LastEvent:      e.LastEvent,
+		Running:        running,
+		CreatedAt:      e.CreatedAt,
+	}
+	if !e.LastEventAt.IsZero() {
+		t := e.LastEventAt
+		r.LastEventAt = &t
+	}
+	return r
+}
+
+type ResponseEmployeeList struct {
+	Employees []ResponseEmployee `json:"employees"`
+}
+
+type RequestCreateEmployee struct {
+	Name           string `json:"name"`
+	Folder         string `json:"folder"`
+	PermissionMode string `json:"permissionMode"`
+}
+
+type RequestSendMessage struct {
+	Text string `json:"text"`
+}
+
+// HookPayload is the part of a claude hook's JSON input the backend reads.
+type HookPayload struct {
+	HookEventName    string `json:"hook_event_name"`
+	SessionID        string `json:"session_id"`
+	TranscriptPath   string `json:"transcript_path"`
+	Cwd              string `json:"cwd"`
+	Source           string `json:"source"`
+	Reason           string `json:"reason"`
+	NotificationType string `json:"notification_type"`
+}

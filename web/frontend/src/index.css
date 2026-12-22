@@ -5,7 +5,17 @@
 }
 
 :root {
-  font-family: 'Segoe UI', 'Noto Sans', sans-serif;
+  /* palette (docs/claude-office/README.md) */
+  --color-ink: #16243a;
+  --color-page: #dce6f2;
+  --color-primary: #2457d6;
+  --color-new: #ffd23f;
+  --color-danger: #c2410c;
+  --color-error: #7a2407;
+  --color-off: #4a5a70;
+
+  /* only local fonts: the CSP allows no other origin */
+  font-family: 'Noto Sans TC', system-ui, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -18,6 +28,6 @@
 body {
   margin: 0;
   min-width: 320px;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--color-page);
+  color: var(--color-ink);
 }

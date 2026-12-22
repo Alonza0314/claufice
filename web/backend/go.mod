@@ -4,8 +4,11 @@ go 1.26.2
 
 require (
 	github.com/Alonza0314/logger-go/v2 v2.1.0
+	github.com/coder/websocket v1.8.17
+	github.com/creack/pty v1.1.24
 	github.com/free-ran-ue/util v0.0.3
 	github.com/gin-gonic/gin v1.12.0
+	github.com/google/uuid v1.6.0
 	github.com/spf13/cobra v1.10.2
 	go.etcd.io/bbolt v1.5.0
 )

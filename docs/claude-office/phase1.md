@@ -172,3 +172,17 @@ type ChatMessage struct {
 - 終端機：xterm.js + fit addon。視窗大小改變時送 resize。斷線後以 1、2、4… 最多 10 秒退避重連。
 - 狀態一定有文字，不能只靠顏色。顏色用 README 的色票。
 - 一切呼叫都走 `api`（`apiClient.ts`），WebSocket 網址用 `apiBaseUrl.replace(/^http/, 'ws')`。
+
+## 實作時的調整
+
+和上面的約定不同、以程式為準的地方：
+
+- tmux 目標一律寫成 `=<id>`（session）或 `=<id>:`（pane），避免 `bob` 被當成 `bobby` 的前綴比對到。
+- 有 SessionID 但 transcript 檔還不存在時（例如第一次上班在信任提示選了 No），下次上班仍用 `--session-id <同一個 ID>`，不用 `--resume`，否則會永遠啟動失敗。
+- hook 的網址：`listen` 是空的、`0.0.0.0`、`::`、`localhost` 或 `127.0.0.1` 時用 `127.0.0.1:<port>`，其他位址就用該位址。
+- hook 送來的 `transcript_path` 只接受 `~/.claude/projects` 底下的 `.jsonl`。hook token 在員工的 session 裡看得到，不檢查的話員工可以讓對話頁去讀任意檔案。
+- `POST /internal/hooks`：token 錯 403、JSON 錯或缺 `hook_event_name` 400、沒有這位員工 404；body 上限 32 MB（`PreToolUse` 可能帶整個檔案）。
+- 新增員工時如果啟動失敗，員工和資料夾都保留，回 500，使用者可以再按上班。
+- `lastEventAt` 在收到第一個 hook 之前不出現在 JSON 裡；`lastEvent` 是 `""`。
+- 終端機 attach 失敗時以 1011 `"attach failed"` 關閉。
+- 前端多了 `@types/node`（`vite.config.ts` 的型別檢查需要）。

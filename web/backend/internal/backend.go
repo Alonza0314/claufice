@@ -5,13 +5,16 @@ import (
 	"backend/constant"
 	sysctx "backend/internal/context"
 	"backend/internal/processor"
+	"backend/internal/runner"
 	"backend/logger"
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	loggergo "github.com/Alonza0314/logger-go/v2"
@@ -31,7 +34,8 @@ type backend struct {
 	username string
 	password string
 
-	port int
+	listen string
+	port   int
 
 	jwt
 
@@ -65,6 +69,8 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 		return nil
 	}
 
+	office := config.Office.WithDefaults()
+
 	b := &backend{
 		router: nil,
 		server: nil,
@@ -72,7 +78,8 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 		username: config.Backend.Username,
 		password: config.Backend.Password,
 
-		port: config.Backend.Port,
+		listen: config.Backend.ListenAddr(),
+		port:   config.Backend.Port,
 
 		jwt: jwt{
 			secret:    config.Backend.JWT.Secret,
@@ -92,12 +99,22 @@ func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
 			JwtExpiresIn:        config.Backend.JWT.ExpiresIn,
 			JwtRefreshExpiresIn: config.Backend.JWT.RefreshLifetime(),
 
+			Office:  office,
+			HookURL: hookURL(config.Backend.ListenAddr(), config.Backend.Port),
+			Runner:  runner.NewTmux(office.TmuxPath, office.TmuxSocket),
+
 			SystemContext: sysCtx,
 
 			BackendLogger: logger,
 		}),
 
 		BackendLogger: logger,
+	}
+
+	if err := b.Processor.InitOffice(); err != nil {
+		logger.OffLog.Errorf("Failed to set up the office: %v", err)
+		b.Processor.Release()
+		return nil
 	}
 
 	gin.DefaultWriter, gin.DefaultErrorWriter = loggergo.NewGinWriter(logger.GinLog), loggergo.NewGinWriter(logger.GinLog)
@@ -143,7 +160,7 @@ func (b *backend) Start() {
 	b.BckLog.Infoln("Starting backend server...")
 
 	b.server = &http.Server{
-		Addr:    ":" + strconv.Itoa(b.port),
+		Addr:    net.JoinHostPort(b.listen, strconv.Itoa(b.port)),
 		Handler: b.router,
 	}
 
@@ -154,7 +171,7 @@ func (b *backend) Start() {
 	}()
 	time.Sleep(500 * time.Millisecond)
 
-	b.BckLog.Infof("Backend server started on port: %d", b.port)
+	b.BckLog.Infof("Backend server started on %s", b.server.Addr)
 }
 
 func (b *backend) Stop() {
@@ -170,7 +187,20 @@ func (b *backend) Stop() {
 		b.BckLog.Infoln("Backend server stopped successfully")
 	}
 
+	// the employees' tmux sessions are left running on purpose
 	b.Processor.Release()
+}
+
+// hookURL is where the claude hooks reach the backend: loopback when it
+// listens on every address (or loopback), else the listen address itself.
+func hookURL(listen string, port int) string {
+	host := listen
+	switch listen {
+	case "", "0.0.0.0", "::", "[::]", "localhost":
+		host = "127.0.0.1"
+	}
+	host = strings.Trim(host, "[]")
+	return "http://" + net.JoinHostPort(host, strconv.Itoa(port)) + constant.INTERNAL_PREFIX + "/hooks"
 }
 
 func addServices(router *gin.Engine, b *backend) {
@@ -192,6 +222,12 @@ func addServices(router *gin.Engine, b *backend) {
 
 	addRoutes(apiGroup, b.getAccountRoutes())
 	addRoutes(authGroup, b.getMeRoutes())
+	addRoutes(authGroup, b.getEmployeeRoutes())
+
+	// called by the claude hooks on this machine, not by the browser: no
+	// session cookie or CSRF token, the hook token instead
+	internalGroup := router.Group(constant.INTERNAL_PREFIX)
+	addRoutes(internalGroup, b.getHookRoutes())
 }
 
 func addRoutes(group *gin.RouterGroup, routes util.Routes) {

@@ -29,6 +29,13 @@ func newTestBackend(t *testing.T, edit func(cfg *config.Config)) *backend {
 			Db:               config.DbIE{Type: "bbolt", Path: filepath.Join(t.TempDir(), "test.db")},
 			FrontendFilePath: t.TempDir(),
 		},
+		// never the real ~/office or the "claufice" tmux socket
+		Office: config.OfficeIE{
+			Root:       filepath.Join(t.TempDir(), "office"),
+			DataDir:    filepath.Join(t.TempDir(), "data"),
+			ClaudePath: "true",
+			TmuxSocket: testTmuxSocket(t),
+		},
 		Logger: config.LoggerIE{Level: "error"},
 	}
 	if edit != nil {

@@ -21,7 +21,7 @@ interface NavGroup {
 const navGroups: NavGroup[] = [
   {
     items: [
-      { to: '/', label: 'Home', end: true },
+      { to: '/', label: '辦公室', end: true },
     ],
   },
 ]
@@ -64,7 +64,7 @@ export default function Sidebar() {
       </div>
 
       <div>
-        <Button variant="secondary" onClick={handleLogout}>Logout</Button>
+        <Button variant="secondary" onClick={handleLogout}>登出</Button>
       </div>
     </aside>
   )

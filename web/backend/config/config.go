@@ -4,6 +4,7 @@ import "time"
 
 type Config struct {
 	Backend BackendIE `yaml:"backend" valid:"required"`
+	Office  OfficeIE  `yaml:"office"`
 	Logger  LoggerIE  `yaml:"logger" valid:"required"`
 }
 
@@ -11,7 +12,9 @@ type BackendIE struct {
 	Username string `yaml:"username" valid:"required"`
 	Password string `yaml:"password" valid:"required"`
 
-	Port int `yaml:"port" valid:"required"`
+	// Listen is the address to bind; empty: DefaultListen (127.0.0.1)
+	Listen string `yaml:"listen"`
+	Port   int    `yaml:"port" valid:"required"`
 
 	JWT JWTIE `yaml:"jwt" valid:"required"`
 
@@ -90,6 +93,62 @@ func (j JWTIE) RefreshLifetime() time.Duration {
 		return j.RefreshExpiresIn
 	}
 	return DefaultRefreshExpiresIn
+}
+
+// DefaultListen is the address the backend binds when backend.listen is
+// not set.
+const DefaultListen = "127.0.0.1"
+
+// ListenAddr is Listen, or DefaultListen when not set.
+func (b BackendIE) ListenAddr() string {
+	if b.Listen != "" {
+		return b.Listen
+	}
+	return DefaultListen
+}
+
+// OfficeIE configures the office: where the employees' folders live and how
+// their claude sessions run. A missing field takes its default (see
+// WithDefaults). A leading "~" in Root / DataDir is the home directory.
+type OfficeIE struct {
+	// Root holds one folder per employee
+	Root string `yaml:"root"`
+	// DataDir holds the backend's own files (hooks settings, hook token)
+	DataDir string `yaml:"dataDir"`
+	// ClaudePath is the claude CLI (looked up in PATH)
+	ClaudePath string `yaml:"claudePath"`
+	// TmuxPath is the tmux binary (looked up in PATH)
+	TmuxPath string `yaml:"tmuxPath"`
+	// TmuxSocket is the tmux -L socket name, apart from the user's own tmux
+	TmuxSocket string `yaml:"tmuxSocket"`
+}
+
+// DefaultOffice is used for every office field left empty.
+var DefaultOffice = OfficeIE{
+	Root:       "~/office",
+	DataDir:    "~/.local/share/claufice",
+	ClaudePath: "claude",
+	TmuxPath:   "tmux",
+	TmuxSocket: "claufice",
+}
+
+// WithDefaults returns o with every empty field replaced by its
+// DefaultOffice value.
+func (o OfficeIE) WithDefaults() OfficeIE {
+	d := DefaultOffice
+	pick := func(v, def string) string {
+		if v != "" {
+			return v
+		}
+		return def
+	}
+	return OfficeIE{
+		Root:       pick(o.Root, d.Root),
+		DataDir:    pick(o.DataDir, d.DataDir),
+		ClaudePath: pick(o.ClaudePath, d.ClaudePath),
+		TmuxPath:   pick(o.TmuxPath, d.TmuxPath),
+		TmuxSocket: pick(o.TmuxSocket, d.TmuxSocket),
+	}
 }
 
 type DbIE struct {
