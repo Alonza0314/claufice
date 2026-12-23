@@ -28,11 +28,25 @@ tmux server (socket "claufice")
 - [tmux](https://github.com/tmux/tmux) 3.2 or later
 - The [claude CLI](https://docs.claude.com/en/docs/claude-code), set up and signed in on this machine
 
-## Quick start
+## Install
 
-A `.deb` package and a setup script are on the way. Until then, build and run claufice from source: see [Development](./docs/development.md#build-and-run-from-source).
+Each release on GitHub has a `.deb` for Debian and Ubuntu (amd64). Download it and install it with apt, which also installs tmux and curl:
 
-Edit [config.yaml](./config.yaml) before the first run — at least the sign-in and the database path:
+```bash
+VERSION=1.0.0   # the release you want: https://github.com/Alonza0314/claufice/releases
+curl -fLO "https://github.com/Alonza0314/claufice/releases/download/v${VERSION}/claufice_${VERSION}_amd64.deb"
+sudo apt install "./claufice_${VERSION}_amd64.deb"
+```
+
+claufice runs as **your own user**, with your claude sign-in, so the package enables nothing by itself. As that user (not root):
+
+```bash
+claude auth status                                                      # claude set up and signed in
+systemctl --user enable --now claufice-tmux.service claufice.service   # start the office
+sudo loginctl enable-linger "$USER"                                     # keep it running after logout and at boot
+```
+
+The first start writes your config to `~/.config/claufice/config.yaml`. Change the sign-in and `jwt.secret` there, then `systemctl --user restart claufice.service`:
 
 ```yaml
 backend:
@@ -41,11 +55,15 @@ backend:
   port: 8889
   jwt:
     secret: "claufice"         # change to a long random string
-  db:
-    path: "/tmp/claufice.db"   # /tmp is wiped on reboot: use a lasting absolute path
 ```
 
-Start the office, then open `http://localhost:8889`, sign in, and hire your first teammate: give a name, a folder name and how much they may do without asking. The first time, claude asks whether to trust the new folder — answer it in the seat's terminal. Then tell your teammate what their job is.
+Upgrade by installing a newer `.deb` the same way: the backend restarts, and the employees keep working. `sudo apt remove claufice` stops the office; the employees' folders, their conversations and your config stay.
+
+An install script that also sets up the prerequisites is on the way. To build from source instead, see [Development](./docs/development.md#build-and-run-from-source).
+
+## First steps
+
+Open `http://localhost:8889`, sign in, and hire your first teammate: give a name, a folder name and how much they may do without asking. The first time, claude asks whether to trust the new folder — answer it in the seat's terminal. Then tell your teammate what their job is.
 
 > **Anyone who can sign in to the office can run commands on this machine** through the employees. claufice listens on every network interface: change the default credentials, and keep the port behind a firewall, an SSH tunnel or Tailscale. See [Security](./docs/security.md).
 
@@ -55,7 +73,7 @@ Start the office, then open `http://localhost:8889`, sign in, and hire your firs
 | - | - |
 | [Using the office](./docs/usage.md) | Hiring, the seat, statuses and notifications, managing and dismissing employees |
 | [Configuration](./docs/configuration.md) | Every field of `config.yaml` |
-| [Deployment](./docs/deployment.md) | Running it, the service layout, remote access |
+| [Deployment](./docs/deployment.md) | Running it, the `.deb` package and its services, building a release, remote access |
 | [Security](./docs/security.md) | What the office can do on your machine, and how sign-in is protected |
 | [Development](./docs/development.md) | Building, the project layout, adding an API, tests and dependencies |
 
