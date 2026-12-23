@@ -325,7 +325,7 @@ func (p *Processor) checkMaxActive(except string) *model.ErrorDetail {
 }
 
 func maxActiveError(limit int) *model.ErrorDetail {
-	return errDetail(http.StatusConflict, "同時上班的人數已達上限（%d 人）", limit)
+	return errDetail(http.StatusConflict, "Too many employees at work: the limit is %d", limit)
 }
 
 func (p *Processor) GetEmployee(id string) (*model.ResponseEmployee, *model.ErrorDetail) {

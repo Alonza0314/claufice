@@ -259,7 +259,7 @@ func TestApprovals(t *testing.T) {
 	}
 	for _, id := range []string{"0123456789abcdef", "nope", strings.ToUpper(a.ID)} {
 		w := h.cl.do(http.MethodPost, "/api/approvals/"+id, `{"decision":"allow"}`, "")
-		if w.Code != http.StatusNotFound || !strings.Contains(w.Body.String(), "這個批准已經處理或過期了") {
+		if w.Code != http.StatusNotFound || !strings.Contains(w.Body.String(), "This approval was already answered or has expired") {
 			t.Fatalf("%s: %d %s", id, w.Code, w.Body)
 		}
 	}
@@ -279,7 +279,7 @@ func TestApprovals(t *testing.T) {
 	}
 
 	// deny, with the default message and with one
-	for msg, want := range map[string]string{"": "使用者在 Claude Office 拒絕了這個動作。", "  not now  ": "not now"} {
+	for msg, want := range map[string]string{"": "The user denied this in Claude Office.", "  not now  ": "not now"} {
 		answer = h.permission(ctx, "alice", h.token, `{"hook_event_name":"PermissionRequest","tool_name":"Write","tool_input":{"file_path":"/x/a.txt","content":"hi"}}`)
 		list = h.waitApprovals(1)
 		if list[0].Summary != "/x/a.txt" {
@@ -615,7 +615,7 @@ func TestMaxActive(t *testing.T) {
 		t.Fatalf("hire bob: %d %s", w.Code, w.Body)
 	}
 	w := cl.do(http.MethodPost, "/api/employees", `{"name":"Carol","folder":"carol","permissionMode":"manual"}`, "")
-	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "同時上班的人數已達上限（1 人）") {
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "Too many employees at work: the limit is 1") {
 		t.Fatalf("hire over the limit: %d %s", w.Code, w.Body)
 	}
 	if fileThere(filepath.Join(office.Root, "carol")) {
@@ -635,7 +635,7 @@ func TestMaxActive(t *testing.T) {
 	if w := cl.do(http.MethodPost, "/api/employees", `{"name":"Carol","folder":"carol","permissionMode":"manual"}`, ""); w.Code != http.StatusCreated {
 		t.Fatalf("hire carol: %d %s", w.Code, w.Body)
 	}
-	if w := cl.do(http.MethodPost, "/api/employees/bob/start", "", ""); w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "上限") {
+	if w := cl.do(http.MethodPost, "/api/employees/bob/start", "", ""); w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "the limit is") {
 		t.Fatalf("start over the limit: %d %s", w.Code, w.Body)
 	}
 	// rehire over the limit: rehired, off duty, 409
@@ -645,7 +645,7 @@ func TestMaxActive(t *testing.T) {
 		t.Fatalf("dismiss: %d %s", w.Code, w.Body)
 	}
 	w = cl.do(http.MethodPost, "/api/former/"+former.ID+"/rehire", "", "")
-	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "rehired") || !strings.Contains(w.Body.String(), "上限") {
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "rehired") || !strings.Contains(w.Body.String(), "the limit is") {
 		t.Fatalf("rehire over the limit: %d %s", w.Code, w.Body)
 	}
 	if e := decodeEmployee(t, cl.do(http.MethodGet, "/api/employees/bob", "", "-").Body.Bytes()); e.OnDuty || e.Running {

@@ -26,8 +26,8 @@ const (
 	maxSummaryRunes      = 300
 	maxToolInputBytes    = 16 * 1024
 	maxDenyMessageRunes  = 500
-	defaultDenyMessage   = "使用者在 Claude Office 拒絕了這個動作。"
-	approvalGoneMessage  = "這個批准已經處理或過期了"
+	defaultDenyMessage   = "The user denied this in Claude Office."
+	approvalGoneMessage  = "This approval was already answered or has expired"
 	permissionHookEvent  = "PermissionRequest"
 	permissionDecidedEvt = "PermissionDecided"
 )
