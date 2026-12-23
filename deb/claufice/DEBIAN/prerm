@@ -1,0 +1,24 @@
+#!/bin/sh
+
+set -e
+
+# On removal, stop and disable the user services of every user running
+# them: this ends the employees' claude sessions (their folders under
+# ~/office, the conversations and ~/.config/claufice stay). On an upgrade,
+# nothing is stopped: postinst restarts the backend only.
+
+running_users() {
+	loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'
+}
+
+if [ "${1:-}" = "remove" ]; then
+	for user in $(running_users); do
+		if systemctl --user -M "$user@" is-enabled --quiet claufice.service 2>/dev/null \
+			|| systemctl --user -M "$user@" is-active --quiet claufice-tmux.service 2>/dev/null; then
+			echo "[claufice] stopping the services of $user"
+			systemctl --user -M "$user@" disable --now claufice.service claufice-tmux.service >/dev/null 2>&1 || true
+		fi
+	done
+fi
+
+exit 0

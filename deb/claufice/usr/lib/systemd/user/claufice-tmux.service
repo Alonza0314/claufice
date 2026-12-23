@@ -1,0 +1,16 @@
+[Unit]
+Description=Claude Office (claufice) tmux server for the employees' sessions
+Documentation=https://github.com/Alonza0314/claufice
+
+[Service]
+Type=simple
+# claude usually lives in ~/.local/bin, which systemd's PATH lacks
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# -D: stay in the foreground and keep running with no sessions. The socket
+# name must match office.tmuxSocket in ~/.config/claufice/config.yaml.
+# Stopping this service ends every employee's session.
+ExecStart=/usr/bin/tmux -L claufice -D
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

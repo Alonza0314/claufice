@@ -1,4 +1,4 @@
-.PHONY: backend frontend openapi run tidy lint clean
+.PHONY: backend frontend openapi run tidy lint clean deb
 
 BACKEND_SRC := $(shell find web/backend -type f)
 FRONTEND_SRC := $(shell find web/frontend -type f ! -path "web/frontend/dist/*" ! -path "web/frontend/node_modules/*")
@@ -60,5 +60,10 @@ lint:
 	cd web/backend && golangci-lint run
 
 clean:
-	rm -rf build
+	rm -rf build pkg
 	rm -f $(DB_PATH)
+
+# the .deb of a version: make deb VERSION=v1.2.3 → pkg/claufice_1.2.3_<arch>.deb
+deb:
+	@test -n "$(VERSION)" || { echo "usage: make deb VERSION=v1.2.3"; exit 1; }
+	./deb/release.sh $(VERSION)

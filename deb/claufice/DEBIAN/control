@@ -1,0 +1,16 @@
+Package: claufice
+Version: <version>
+Section: utils
+Priority: optional
+Architecture: <arch>
+Maintainer: Alonza <alonza.tu@gmail.com>
+Depends: tmux (>= 3.2), curl, systemd
+Homepage: https://github.com/Alonza0314/claufice
+Description: Claude Office: a web office for the Claude Code CLI
+ Each employee is a folder under ~/office with its own claude CLI session
+ in tmux. Hire teammates, see who is working and who needs you, and work
+ with them in a live terminal from the browser.
+ .
+ Runs as systemd user services (claufice-tmux.service, claufice.service)
+ of the user whose claude sign-in it uses. The claude CLI itself is not
+ part of this package.
