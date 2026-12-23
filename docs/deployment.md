@@ -39,7 +39,3 @@ claufice listens on every network interface and speaks plain HTTP. Rather than e
 - A **reverse proxy** with HTTPS in front of it: list the proxy in `backend.trustedProxies` so the sign-in rate limits see real client IPs and cookies are marked `Secure`. The proxy must pass WebSocket upgrades on `/api/employees/*/terminal`.
 
 Block the port in the firewall for everything else. See [Security](./security.md).
-
-## Docker
-
-A Dockerfile and a compose file are kept in [docker/](../docker/README.md), but a container cannot run the claude CLI and tmux of the host, where your sign-in and files are: run claufice on the host for real use.

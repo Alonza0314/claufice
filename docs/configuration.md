@@ -6,7 +6,7 @@ claufice reads one YAML file, given with `-c`:
 ./build/claufice -c config.yaml
 ```
 
-The repository has two: [config.yaml](../config.yaml) for running on the host and [docker/config.yaml](../docker/config.yaml) for the container. A field added to one goes in the other too (and in `web/backend/config/config.go`).
+The repository's [config.yaml](../config.yaml) is the one for running from source. A new field goes in it and in `web/backend/config/config.go`.
 
 ## backend
 

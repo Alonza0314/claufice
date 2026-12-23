@@ -19,7 +19,7 @@ claufice (Claude Office): a web office where each employee is a `claude` CLI ses
 | `web/backend/internal/processor/` | Business logic, returns `*model.ErrorDetail` on failure |
 | `web/backend/internal/context/` | State and storage (`dbContext`, `DbIf`) |
 | `web/backend/model/` | Request / response structs |
-| `config.yaml` / `docker/config.yaml` | Local / docker config, keep both in sync with `config/config.go` |
+| `config.yaml` | Local config, keep it in sync with `config/config.go` |
 | `README.md` | The project's front page for visitors: what it is, quick start, links to `docs/`. No development details |
 | `docs/` | General documentation for people (usage, configuration, deployment, security, development). Keep it in step with changes |
 | `docs/claude-office/` | The spec and the per-phase design notes Claude works from (`README.md`, `phaseN.md`) |
@@ -45,7 +45,7 @@ Postman is not used; do not add a collection.
 - **Never hard-code the API host or port in the frontend.** Use `apiBaseUrl` from `apiClient.ts` (the page's own origin). For a WebSocket, derive it: `apiBaseUrl.replace(/^http/, 'ws')`.
 - Errors answer `{message}` (`model.ResponseMessage`); in middleware use `abortWithError`.
 - A new logger tag needs both `logger/tag.go` and a field in `logger/logger.go`.
-- New config fields (including `trustedProxies` / `rateLimit` changes) go in `config/config.go`, `config.yaml` and `docker/config.yaml`.
+- New config fields (including `trustedProxies` / `rateLimit` changes) go in `config/config.go` and `config.yaml`.
 - Files embedded with `//go:embed` under `web/backend` trigger a rebuild in `make` like `.go` files do.
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`, ...), checked in CI.
 

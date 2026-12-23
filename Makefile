@@ -1,4 +1,4 @@
-.PHONY: backend frontend openapi run tidy lint clean docker
+.PHONY: backend frontend openapi run tidy lint clean
 
 BACKEND_SRC := $(shell find web/backend -type f)
 FRONTEND_SRC := $(shell find web/frontend -type f ! -path "web/frontend/dist/*" ! -path "web/frontend/node_modules/*")
@@ -62,6 +62,3 @@ lint:
 clean:
 	rm -rf build
 	rm -f $(DB_PATH)
-
-docker:
-	./docker/build_image.sh
