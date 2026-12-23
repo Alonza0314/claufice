@@ -45,6 +45,14 @@ Click a desk to sit at it. The middle of the seat is a live terminal attached to
 - Closing the page only detaches from the session: the employee keeps working.
 - The left column lists the team; the right column shows the employee's details, connection and management actions.
 
+### Shells
+
+Next to the **Claude** tab above the terminal you can open your own shells: **＋** opens one — your `$SHELL` in the employee's folder, for running commands yourself (`git status`, tests, looking at files) without going through claude. Open as many as you need, up to 10 per employee; they are numbered **Shell 1**, **Shell 2**, …
+
+- Shells work whether or not the employee is on duty.
+- They are separate from claude: going on or off duty, restarting and interrupting never touch them, and they do not count toward `office.maxActive`. Running `claude` inside one is an ordinary claude session that the office does not track.
+- They keep running when you close the page or restart claufice. `exit` in a shell, or **×** on its tab, ends it; dismissing the employee ends them all.
+
 ## Statuses
 
 | Status | When | Needs you |

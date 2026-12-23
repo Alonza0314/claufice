@@ -9,13 +9,16 @@ interface AttentionBannerProps {
   status: EmployeeStatusInfo
   // this employee's pending approvals (快速批准), oldest first
   approvals: Approval[]
+  // set while the Shell tab is on screen: the terminal to answer in is the
+  // Claude tab, which this switches to
+  onShowClaude?: () => void
 }
 
 // Above the terminal while this employee needs you: what they want and how
 // to answer (in the terminal, which gets the focus meanwhile). A pending
 // approval can be answered right here as well; the terminal shows the same
 // dialog, and whichever answers first wins.
-export default function AttentionBanner({ employee, status, approvals }: AttentionBannerProps) {
+export default function AttentionBanner({ employee, status, approvals, onShowClaude }: AttentionBannerProps) {
   const error = status.key === 'error'
   const asking = approvals.length > 0
   let hint = '在下方終端機回覆他'
@@ -46,6 +49,11 @@ export default function AttentionBanner({ employee, status, approvals }: Attenti
         <span className={styles.bannerArrow} aria-hidden="true">↓</span>
         {hint}
       </p>
+      {onShowClaude && (
+        <button type="button" className={styles.bannerSwitch} onClick={onShowClaude}>
+          切到 Claude 分頁
+        </button>
+      )}
       {asking && (
         <div className={styles.bannerApprovals}>
           {approvals.map((approval) => (

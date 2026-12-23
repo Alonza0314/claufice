@@ -149,6 +149,10 @@ export interface Employee {
      * Finished (Stop / StopFailure) while no terminal was open, and no terminal opened since 
      */
     'unseen': boolean;
+    /**
+     * The numbers of the employee\'s open shells (see /shells), smallest first
+     */
+    'shells': Array<number>;
     'createdAt': string;
 }
 
@@ -231,6 +235,9 @@ export interface Profile {
      */
     'instructions': string;
 }
+export interface Shell {
+    'number': number;
+}
 
 /**
  * DefaultApi - axios parameter creator
@@ -268,6 +275,42 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(createEmployeeRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Starts a new shell for the employee: the user\'s $SHELL in the employee\'s folder, in a tmux session apart from claude (see docs/claude-office/shell.md). Numbered from 1, the largest open number + 1. At most 10 per employee. 
+         * @summary Open a new shell
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createShell: async (id: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('createShell', 'id', id)
+            const localVarPath = `/api/employees/{id}/shells`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -376,6 +419,46 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             }
 
             const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Kills the shell\'s tmux session; 204 also when it is gone.
+         * @summary End a shell
+         * @param {string} id The employee\&#39;s folder name
+         * @param {number} number The shell\&#39;s number
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        endShell: async (id: string, number: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('endShell', 'id', id)
+            // verify required parameter 'number' is not null or undefined
+            assertParamExists('endShell', 'number', number)
+            const localVarPath = `/api/employees/{id}/shells/{number}`
+                .replace('{id}', encodeURIComponent(String(id)))
+                .replace('{number}', encodeURIComponent(String(number)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -865,6 +948,46 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
+         * Upgrades to a WebSocket attached to the shell. Same frames as the terminal WebSocket. A shell that is gone closes the socket right away with 1000 \"session ended\", as when it exits. The Origin must be this site. Not for the generated client. 
+         * @summary One shell (WebSocket)
+         * @param {string} id The employee\&#39;s folder name
+         * @param {number} number The shell\&#39;s number
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shellSocket: async (id: string, number: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('shellSocket', 'id', id)
+            // verify required parameter 'number' is not null or undefined
+            assertParamExists('shellSocket', 'number', number)
+            const localVarPath = `/api/employees/{id}/shells/{number}`
+                .replace('{id}', encodeURIComponent(String(id)))
+                .replace('{number}', encodeURIComponent(String(number)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
          * @summary Start work
          * @param {string} id The employee\&#39;s folder name
@@ -1036,6 +1159,19 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Starts a new shell for the employee: the user\'s $SHELL in the employee\'s folder, in a tmux session apart from claude (see docs/claude-office/shell.md). Numbered from 1, the largest open number + 1. At most 10 per employee. 
+         * @summary Open a new shell
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async createShell(id: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Shell>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createShell(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.createShell']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Answers the waiting PermissionRequest hook. 404 when it is gone: answered in the terminal, expired, or the employee went off duty. 
          * @summary Allow or deny a pending approval
          * @param {string} approvalId 
@@ -1074,6 +1210,20 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.dismissEmployee(id, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.dismissEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Kills the shell\'s tmux session; 204 also when it is gone.
+         * @summary End a shell
+         * @param {string} id The employee\&#39;s folder name
+         * @param {number} number The shell\&#39;s number
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async endShell(id: string, number: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.endShell(id, number, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.endShell']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -1252,6 +1402,20 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Upgrades to a WebSocket attached to the shell. Same frames as the terminal WebSocket. A shell that is gone closes the socket right away with 1000 \"session ended\", as when it exits. The Origin must be this site. Not for the generated client. 
+         * @summary One shell (WebSocket)
+         * @param {string} id The employee\&#39;s folder name
+         * @param {number} number The shell\&#39;s number
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async shellSocket(id: string, number: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.shellSocket(id, number, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.shellSocket']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
          * @summary Start work
          * @param {string} id The employee\&#39;s folder name
@@ -1324,6 +1488,16 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.createEmployee(createEmployeeRequest, options).then((request) => request(axios, basePath));
         },
         /**
+         * Starts a new shell for the employee: the user\'s $SHELL in the employee\'s folder, in a tmux session apart from claude (see docs/claude-office/shell.md). Numbered from 1, the largest open number + 1. At most 10 per employee. 
+         * @summary Open a new shell
+         * @param {string} id The employee\&#39;s folder name
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createShell(id: string, options?: RawAxiosRequestConfig): AxiosPromise<Shell> {
+            return localVarFp.createShell(id, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Answers the waiting PermissionRequest hook. 404 when it is gone: answered in the terminal, expired, or the employee went off duty. 
          * @summary Allow or deny a pending approval
          * @param {string} approvalId 
@@ -1354,6 +1528,17 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         dismissEmployee(id: string, options?: RawAxiosRequestConfig): AxiosPromise<FormerEmployee> {
             return localVarFp.dismissEmployee(id, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Kills the shell\'s tmux session; 204 also when it is gone.
+         * @summary End a shell
+         * @param {string} id The employee\&#39;s folder name
+         * @param {number} number The shell\&#39;s number
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        endShell(id: string, number: number, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.endShell(id, number, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -1489,6 +1674,17 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.restartEmployee(id, options).then((request) => request(axios, basePath));
         },
         /**
+         * Upgrades to a WebSocket attached to the shell. Same frames as the terminal WebSocket. A shell that is gone closes the socket right away with 1000 \"session ended\", as when it exits. The Origin must be this site. Not for the generated client. 
+         * @summary One shell (WebSocket)
+         * @param {string} id The employee\&#39;s folder name
+         * @param {number} number The shell\&#39;s number
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        shellSocket(id: string, number: number, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.shellSocket(id, number, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Runs claude in the employee\'s tmux session: `--session-id` the first time, `--resume` with the current session ID afterwards. 
          * @summary Start work
          * @param {string} id The employee\&#39;s folder name
@@ -1548,6 +1744,17 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * Starts a new shell for the employee: the user\'s $SHELL in the employee\'s folder, in a tmux session apart from claude (see docs/claude-office/shell.md). Numbered from 1, the largest open number + 1. At most 10 per employee. 
+     * @summary Open a new shell
+     * @param {string} id The employee\&#39;s folder name
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public createShell(id: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).createShell(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Answers the waiting PermissionRequest hook. 404 when it is gone: answered in the terminal, expired, or the employee went off duty. 
      * @summary Allow or deny a pending approval
      * @param {string} approvalId 
@@ -1580,6 +1787,18 @@ export class DefaultApi extends BaseAPI {
      */
     public dismissEmployee(id: string, options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).dismissEmployee(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Kills the shell\'s tmux session; 204 also when it is gone.
+     * @summary End a shell
+     * @param {string} id The employee\&#39;s folder name
+     * @param {number} number The shell\&#39;s number
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public endShell(id: string, number: number, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).endShell(id, number, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1727,6 +1946,18 @@ export class DefaultApi extends BaseAPI {
      */
     public restartEmployee(id: string, options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).restartEmployee(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Upgrades to a WebSocket attached to the shell. Same frames as the terminal WebSocket. A shell that is gone closes the socket right away with 1000 \"session ended\", as when it exits. The Origin must be this site. Not for the generated client. 
+     * @summary One shell (WebSocket)
+     * @param {string} id The employee\&#39;s folder name
+     * @param {number} number The shell\&#39;s number
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public shellSocket(id: string, number: number, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).shellSocket(id, number, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

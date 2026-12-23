@@ -23,5 +23,6 @@ docs/MeResponse.md
 docs/MessageResponse.md
 docs/PermissionMode.md
 docs/Profile.md
+docs/Shell.md
 git_push.sh
 index.ts

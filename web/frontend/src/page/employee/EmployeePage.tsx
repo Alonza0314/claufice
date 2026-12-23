@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import TopBar from '../../components/topbar/TopBar'
 import Button from '../../components/button/button'
@@ -13,6 +13,9 @@ import type { Employee } from '../../api'
 import { startLimitReason, useOffice } from '../../office/officeContext'
 import { attentionKey } from '../../office/attention'
 import TerminalPanel from './TerminalPanel'
+import TerminalTabs from './TerminalTabs'
+import { panelId, tabId, type TerminalTab } from './terminalTabIds'
+import EndShellDialog from './EndShellDialog'
 import AttentionBanner from './AttentionBanner'
 import Roster from './Roster'
 import InfoPanel, { type ConnectionState } from './InfoPanel'
@@ -20,6 +23,10 @@ import ManagePanel, { type SeatAction } from './ManagePanel'
 import DismissDialog from './DismissDialog'
 import ProfileDialog from './ProfileDialog'
 import styles from './employee-page.module.css'
+import terminalStyles from './terminal.module.css'
+
+// the backend's limit of shells per employee (POST answers 409 past it)
+const maxShells = 10
 
 export default function EmployeePage() {
   const { id = '' } = useParams()
@@ -46,6 +53,23 @@ function EmployeeSeat({ id }: { id: string }) {
   // bumped on every start, so the terminal attaches to the new session
   const [starts, setStarts] = useState(0)
   const [terminalConnection, setTerminalConnection] = useState<ConnectionState>('connecting')
+  // the terminal tab chosen; a shell connects the first time its tab is
+  // opened, then its panel stays mounted (hidden) so its screen is kept
+  const [chosenTab, setChosenTab] = useState<TerminalTab>('claude')
+  // shells with a mounted panel, and those of them that ended on their own
+  // (their tab stays, showing 「已結束」, until it is closed)
+  const [openedShells, setOpenedShells] = useState<number[]>([])
+  const [endedShells, setEndedShells] = useState<number[]>([])
+  // tabs closed while the office state may still list them
+  const [closingShells, setClosingShells] = useState<number[]>([])
+  // bumped when a number is handed out again: a fresh panel for the new shell
+  const [shellGenerations, setShellGenerations] = useState<Record<number, number>>({})
+  // bumped when a tab is clicked: focus that terminal
+  const [focusRequests, setFocusRequests] = useState<Record<string, number>>({})
+  const [endShellTarget, setEndShellTarget] = useState<number | null>(null)
+  const [endingShell, setEndingShell] = useState(false)
+  const [addingShell, setAddingShell] = useState(false)
+  const tabIdBase = useId()
 
   useEffect(() => {
     let cancelled = false
@@ -73,6 +97,92 @@ function EmployeeSeat({ id }: { id: string }) {
   const handleEnded = useCallback(() => {
     void refresh()
   }, [refresh])
+
+  // the shell tabs: the open shells, plus mounted panels the office state
+  // does not list (yet: just created; or anymore: ended, not closed)
+  const listedShells = employee?.shells ?? []
+  const shellTabs = [...new Set([...listedShells, ...openedShells])]
+    .filter((shell) => !closingShells.includes(shell))
+    .sort((a, b) => a - b)
+  // the chosen shell is gone (ended elsewhere, never opened here): Claude
+  const tab: TerminalTab = chosenTab === 'claude' || shellTabs.includes(chosenTab) ? chosenTab : 'claude'
+  const addBlocked = listedShells.length >= maxShells ? `最多 ${maxShells} 個 shell` : ''
+
+  const refreshShells = useCallback(() => {
+    void refresh()
+  }, [refresh])
+
+  const selectTab = useCallback((next: TerminalTab, how: 'pointer' | 'keyboard') => {
+    setChosenTab(next)
+    if (next !== 'claude') setOpenedShells((current) => (current.includes(next) ? current : [...current, next]))
+    if (how === 'pointer') {
+      setFocusRequests((current) => ({ ...current, [next]: (current[next] ?? 0) + 1 }))
+    }
+  }, [])
+
+  const handleShellEnded = useCallback((shell: number) => {
+    setEndedShells((current) => (current.includes(shell) ? current : [...current, shell]))
+    void refresh()
+  }, [refresh])
+
+  // drop a shell's tab and panel; the selection moves to a neighbour
+  async function closeShellTab(shell: number) {
+    const index = shellTabs.indexOf(shell)
+    if (tab === shell) {
+      const rest = shellTabs.filter((other) => other !== shell)
+      setChosenTab(rest[index] ?? rest[index - 1] ?? 'claude')
+    }
+    setOpenedShells((current) => current.filter((other) => other !== shell))
+    setEndedShells((current) => current.filter((other) => other !== shell))
+    setClosingShells((current) => [...current, shell])
+    await refresh()
+    setClosingShells((current) => current.filter((other) => other !== shell))
+  }
+
+  // ×: an ended shell just closes, a running one asks first
+  function handleCloseShell(shell: number) {
+    if (endedShells.includes(shell)) {
+      void closeShellTab(shell)
+    } else {
+      setEndShellTarget(shell)
+    }
+  }
+
+  async function handleEndShell() {
+    if (endingShell || endShellTarget === null) return
+    const shell = endShellTarget
+    setEndingShell(true)
+    try {
+      await api.endShell(id, shell)
+      setEndShellTarget(null)
+      addSuccess(`已結束 Shell ${shell}`)
+      await closeShellTab(shell)
+    } catch (error: unknown) {
+      addError(extractErrorMessage(error, '結束 shell 失敗'))
+      await refresh()
+    } finally {
+      setEndingShell(false)
+    }
+  }
+
+  async function handleAddShell() {
+    if (addingShell) return
+    setAddingShell(true)
+    try {
+      const response = await api.createShell(id)
+      const shell = response.data.number
+      // the number may be one whose ended tab is still here: start afresh
+      setEndedShells((current) => current.filter((other) => other !== shell))
+      setShellGenerations((current) => ({ ...current, [shell]: (current[shell] ?? 0) + 1 }))
+      selectTab(shell, 'pointer')
+      await refresh()
+    } catch (error: unknown) {
+      addError(extractErrorMessage(error, '開新的 shell 失敗'))
+      await refresh()
+    } finally {
+      setAddingShell(false)
+    }
+  }
 
   async function handleStart() {
     if (busy) return
@@ -261,19 +371,73 @@ function EmployeeSeat({ id }: { id: string }) {
               <div className={styles.infoBody}>{infoPanel}</div>
             </details>
 
-            {employee && needsYou && <AttentionBanner employee={employee} status={info} approvals={approvals} />}
+            {employee && needsYou && (
+              <AttentionBanner
+                employee={employee}
+                status={info}
+                approvals={approvals}
+                onShowClaude={tab === 'claude' ? undefined : () => selectTab('claude', 'pointer')}
+              />
+            )}
 
             <section className={styles.stage} aria-label="終端機">
-              <TerminalPanel
-                id={id}
-                running={running}
-                starts={starts}
-                focusSignal={employee && needsYou ? attentionKey(employee) : ''}
-                onEnded={handleEnded}
-                onConnection={setTerminalConnection}
-                startButton={startButton}
-                startNote={startBlocked}
+              <TerminalTabs
+                idBase={tabIdBase}
+                current={tab}
+                shells={shellTabs}
+                ended={endedShells}
+                onSelect={selectTab}
+                onClose={handleCloseShell}
+                onAdd={handleAddShell}
+                adding={addingShell}
+                addBlocked={addBlocked}
               />
+              <div
+                role="tabpanel"
+                id={panelId(tabIdBase, 'claude')}
+                aria-labelledby={tabId(tabIdBase, 'claude')}
+                className={terminalStyles.tabPanel}
+                hidden={tab !== 'claude'}
+              >
+                <TerminalPanel
+                  id={id}
+                  running={running}
+                  starts={starts}
+                  visible={tab === 'claude'}
+                  focusSignal={employee && needsYou ? attentionKey(employee) : ''}
+                  focusRequest={focusRequests.claude ?? 0}
+                  onEnded={handleEnded}
+                  onConnection={setTerminalConnection}
+                  startButton={startButton}
+                  startNote={startBlocked}
+                />
+              </div>
+              {shellTabs.map((shell) => (
+                <div
+                  key={shell}
+                  role="tabpanel"
+                  id={panelId(tabIdBase, shell)}
+                  aria-labelledby={tabId(tabIdBase, shell)}
+                  className={terminalStyles.tabPanel}
+                  hidden={tab !== shell}
+                >
+                  {openedShells.includes(shell) && (
+                    <TerminalPanel
+                      key={shellGenerations[shell] ?? 0}
+                      id={id}
+                      shell={shell}
+                      running
+                      starts={0}
+                      visible={tab === shell}
+                      focusSignal=""
+                      focusRequest={focusRequests[shell] ?? 0}
+                      onEnded={() => handleShellEnded(shell)}
+                      onOpened={refreshShells}
+                      onClose={() => void closeShellTab(shell)}
+                    />
+                  )}
+                </div>
+              ))}
             </section>
           </main>
 
@@ -290,6 +454,16 @@ function EmployeeSeat({ id }: { id: string }) {
           dismissing={busy === 'dismiss'}
           onConfirm={handleDismiss}
           onClose={() => setDismissOpen(false)}
+        />
+      )}
+
+      {endShellTarget !== null && (
+        <EndShellDialog
+          id={id}
+          shell={endShellTarget}
+          ending={endingShell}
+          onConfirm={handleEndShell}
+          onClose={() => setEndShellTarget(null)}
         />
       )}
 

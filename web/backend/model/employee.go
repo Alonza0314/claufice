@@ -63,12 +63,15 @@ type ResponseEmployee struct {
 	// unexpectedly
 	OnDuty bool `json:"onDuty"`
 	// Unseen: see Employee
-	Unseen    bool      `json:"unseen"`
+	Unseen bool `json:"unseen"`
+	// Shells are the numbers of the employee's open shells, smallest first
+	// (asked from tmux, never stored)
+	Shells    []int     `json:"shells"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
 // NewResponseEmployee is e as answered to the browser.
-func NewResponseEmployee(e *Employee, running bool) ResponseEmployee {
+func NewResponseEmployee(e *Employee, running bool, shells []int) ResponseEmployee {
 	r := ResponseEmployee{
 		ID:               e.ID,
 		Name:             e.Name,
@@ -80,6 +83,7 @@ func NewResponseEmployee(e *Employee, running bool) ResponseEmployee {
 		LastEventMessage: e.LastEventMessage,
 		Running:          running,
 		OnDuty:           e.OnDuty,
+		Shells:           shells,
 		Unseen:           e.Unseen,
 		CreatedAt:        e.CreatedAt,
 	}
@@ -117,4 +121,9 @@ type HookPayload struct {
 	ToolName         string `json:"tool_name"`
 	// ToolInput is the tool's input (PermissionRequest, PreToolUse, ...)
 	ToolInput json.RawMessage `json:"tool_input"`
+}
+
+// ResponseShell is the Shell schema of web/openapi.yaml.
+type ResponseShell struct {
+	Number int `json:"number"`
 }

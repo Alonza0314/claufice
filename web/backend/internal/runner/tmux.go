@@ -111,6 +111,27 @@ func (t *Tmux) Exists(id string) bool {
 	return t.command("has-session", "-t", sessionTarget(id)).Run() == nil
 }
 
+func (t *Tmux) List() ([]string, error) {
+	cmd := t.command("list-sessions", "-F", "#{session_name}")
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		msg := stderr.String()
+		// no server (or its socket) yet: no sessions
+		if strings.Contains(msg, "no server running") || strings.Contains(msg, "No such file or directory") || strings.Contains(msg, "error connecting") {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("tmux list-sessions: %s", strings.TrimSpace(msg))
+	}
+	var names []string
+	for _, line := range strings.Split(stdout.String(), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			names = append(names, line)
+		}
+	}
+	return names, nil
+}
+
 func (t *Tmux) Stop(id string) error {
 	return t.run("kill-session", "-t", sessionTarget(id))
 }

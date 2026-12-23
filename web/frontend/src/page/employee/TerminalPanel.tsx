@@ -3,21 +3,35 @@ import { Terminal, type ITheme } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { openReconnectingSocket, socketStateLabels, type SocketState } from '../../ws/reconnectingSocket'
+import Button from '../../components/button/button'
 import type { ConnectionState } from './InfoPanel'
 import styles from './terminal.module.css'
 
 interface TerminalPanelProps {
   id: string
+  // unset: the employee's claude session (/terminal); a number: that one of
+  // their shells (/shells/N), which must exist already
+  shell?: number
+  // connect only while this is true (claude: on duty; shell: always)
   running: boolean
   // bumped by every start: attach again even if `running` never looked false
   starts: number
-  // changes when the employee newly needs an answer: focus the terminal so
-  // the user can answer right away
+  // the panel is on screen (the other tab's panel stays mounted, hidden)
+  visible: boolean
+  // focus the terminal whenever this changes to a new non-empty value (and
+  // the panel is on screen), e.g. when the employee newly needs an answer
   focusSignal: string
+  // bumped to focus the terminal now (e.g. its tab was clicked); 0: never
+  focusRequest?: number
   // the tmux session ended
   onEnded: () => void
-  onConnection: (state: ConnectionState) => void
-  startButton: ReactNode
+  // a socket was opened (the shell exists now)
+  onOpened?: () => void
+  onConnection?: (state: ConnectionState) => void
+  // shell: 「關閉分頁」 on the ended overlay
+  onClose?: () => void
+  // claude: shown on the off-duty overlay
+  startButton?: ReactNode
   // why the start button is off, shown under it; '' when it is not
   startNote?: string
 }
@@ -52,18 +66,39 @@ const theme: ITheme = {
   brightWhite: '#f6fcfd',
 }
 
-export default function TerminalPanel({ id, running, starts, focusSignal, onEnded, onConnection, startButton, startNote = '' }: TerminalPanelProps) {
+export default function TerminalPanel({
+  id,
+  shell,
+  running,
+  starts,
+  visible,
+  focusSignal,
+  focusRequest = 0,
+  onEnded,
+  onOpened,
+  onClose,
+  onConnection,
+  startButton,
+  startNote = '',
+}: TerminalPanelProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
   const socketRef = useRef<WebSocket | null>(null)
   const [socketState, setSocketState] = useState<SocketState>('connecting')
   const [ended, setEnded] = useState(false)
+  const isShell = shell !== undefined
 
   const onEndedRef = useRef(onEnded)
+  const onOpenedRef = useRef(onOpened)
+  const visibleRef = useRef(visible)
+  // a focus asked for before the terminal was opened (font still loading)
+  const wantFocusRef = useRef(!isShell)
   useEffect(() => {
     onEndedRef.current = onEnded
-  }, [onEnded])
+    onOpenedRef.current = onOpened
+    visibleRef.current = visible
+  }, [onEnded, onOpened, visible])
 
   // one terminal for the life of the seat; the socket comes and goes
   useEffect(() => {
@@ -109,7 +144,8 @@ export default function TerminalPanel({ id, running, starts, focusSignal, onEnde
         if (disposed) return
         terminal.open(container)
         fitIfShown()
-        terminal.focus()
+        if (wantFocusRef.current && visibleRef.current) terminal.focus()
+        wantFocusRef.current = false
       })
 
     return () => {
@@ -126,7 +162,7 @@ export default function TerminalPanel({ id, running, starts, focusSignal, onEnde
   useEffect(() => {
     if (!running) return
     const close = openReconnectingSocket({
-      path: `/api/employees/${encodeURIComponent(id)}/terminal`,
+      path: `/api/employees/${encodeURIComponent(id)}/${isShell ? `shells/${shell}` : 'terminal'}`,
       binaryType: 'arraybuffer',
       onState: (state) => {
         setSocketState(state)
@@ -141,6 +177,11 @@ export default function TerminalPanel({ id, running, starts, focusSignal, onEnde
         const container = containerRef.current
         if (terminal.element && container && container.clientWidth > 0) fitRef.current?.fit()
         socket.send(JSON.stringify({ type: 'resize', cols: terminal.cols, rows: terminal.rows }))
+        if (wantFocusRef.current && terminal.element && visibleRef.current) {
+          terminal.focus()
+          wantFocusRef.current = false
+        }
+        onOpenedRef.current?.()
       },
       onMessage: (event) => {
         if (event.data instanceof ArrayBuffer) {
@@ -163,41 +204,78 @@ export default function TerminalPanel({ id, running, starts, focusSignal, onEnde
       socketRef.current = null
       close()
     }
-  }, [id, running, starts])
+  }, [id, isShell, shell, running, starts])
 
+  // only a new signal focuses, not the panel coming back on screen; a hidden
+  // panel never takes the focus (the user is on the other tab)
   useEffect(() => {
-    if (running && focusSignal) terminalRef.current?.focus()
+    if (!running || !focusSignal || !visibleRef.current) return
+    const terminal = terminalRef.current
+    if (terminal?.element) terminal.focus()
+    else wantFocusRef.current = true
   }, [focusSignal, running])
 
-  const offDuty = !running || ended
-  const shown: ConnectionState = offDuty ? 'off' : socketState
+  useEffect(() => {
+    if (focusRequest === 0) return
+    const terminal = terminalRef.current
+    if (terminal?.element) terminal.focus()
+    else wantFocusRef.current = true
+  }, [focusRequest])
+
+  // back on screen: the ResizeObserver refits when the box gets its size
+  // again; fit once more here in case the size did not change meanwhile
+  useEffect(() => {
+    if (!visible) return
+    const container = containerRef.current
+    const terminal = terminalRef.current
+    if (terminal?.element && container && container.clientWidth > 0 && container.clientHeight > 0) {
+      fitRef.current?.fit()
+    }
+  }, [visible])
+
+  // claude: off duty (or the session just ended); shell: the shell ended
+  const offDuty = !isShell && (!running || ended)
+  const shellEnded = isShell && ended
+  const closed = offDuty || shellEnded
+  const shown: ConnectionState = closed ? 'off' : socketState
 
   const onConnectionRef = useRef(onConnection)
   useEffect(() => {
     onConnectionRef.current = onConnection
   }, [onConnection])
   useEffect(() => {
-    onConnectionRef.current(shown)
+    onConnectionRef.current?.(shown)
   }, [shown])
+
+  let stateLabel = socketStateLabels[socketState]
+  if (offDuty) stateLabel = '沒在上班'
+  else if (shellEnded) stateLabel = '已結束'
 
   return (
     <div className={styles.frame}>
       <div className={styles.chrome}>
         <span className={styles.dots} aria-hidden="true"><i /><i /><i /></span>
-        <span className={styles.title}>tmux://{id}</span>
+        <span className={styles.title}>{isShell ? `shell://${id}/${shell}` : `tmux://${id}`}</span>
         <span className={`${styles.state} ${styles[shown]}`} aria-live="polite">
           <span className={styles.light} aria-hidden="true" />
-          {offDuty ? '沒在上班' : socketStateLabels[socketState]}
+          {stateLabel}
         </span>
       </div>
       <div className={styles.screen}>
-        <div className={`${styles.terminal} ${offDuty ? styles.terminalOff : ''}`} ref={containerRef} />
+        <div className={`${styles.terminal} ${closed ? styles.terminalOff : ''}`} ref={containerRef} />
         {offDuty && (
           <div className={styles.offDuty}>
             <p className={styles.offCode}>[session closed]</p>
             <p className={styles.offText}>沒在上班。按「上班」讓他回到座位。</p>
             {startButton}
             {startNote && <p className={styles.offText}>{startNote}。</p>}
+          </div>
+        )}
+        {shellEnded && (
+          <div className={styles.offDuty}>
+            <p className={styles.offCode}>[shell exited]</p>
+            <p className={styles.offText}>Shell {shell} 已結束。</p>
+            {onClose && <Button variant="secondary" onClick={onClose}>關閉分頁</Button>}
           </div>
         )}
       </div>
