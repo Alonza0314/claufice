@@ -18,7 +18,7 @@ The repository's [config.yaml](../config.yaml) is the one for running from sourc
 | `jwt.expiresIn` | `15m` | Lifetime of the access token (the session cookie). The page renews it on its own. |
 | `jwt.refreshExpiresIn` | `720h` | How long a sign-in lasts without signing in again. |
 | `db.type` | `bbolt` | The only database type. |
-| `db.path` | `/tmp/claufice.db` | The database: employees, former employees, statuses. **`/tmp` is wiped on reboot**: for real use set a lasting absolute path, e.g. `/home/<you>/.local/share/claufice/claufice.db` (`~` is not expanded here). |
+| `db.path` | `/tmp/claufice.db` | The database: employees, former employees, statuses. **`/tmp` is wiped on reboot**: for real use set a lasting absolute path, e.g. `~/.local/share/claufice/claufice.db` (the `.deb`'s default). A leading `~` is your home directory. |
 | `frontendFilePath` | `build/frontend` | The built web frontend. Relative paths are relative to the working directory. |
 | `trustedProxies` | `[]` | Reverse proxies (IPs or CIDRs) whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Leave empty unless claufice is behind a proxy. |
 | `rateLimit.loginPerIP` / `loginIPWindow` | `20` / `1m` | Sign-in attempts per client IP per window. |

@@ -50,10 +50,31 @@ type backend struct {
 	*logger.BackendLogger
 }
 
+// homePath expands a leading "~" of path to the home directory, like
+// office.root (the packaged config keeps the database under the user's home).
+func homePath(path string) (string, error) {
+	if path != "~" && !strings.HasPrefix(path, "~/") {
+		return path, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	if path == "~" {
+		return home, nil
+	}
+	return filepath.Join(home, path[2:]), nil
+}
+
 func NewBackend(config *config.Config, logger *logger.BackendLogger) *backend {
+	dbPath, err := homePath(config.Backend.Db.Path)
+	if err != nil {
+		logger.BckLog.Errorf("backend.db.path: %v", err)
+		return nil
+	}
 	sysCtx := sysctx.NewSystemContext(&sysctx.SystemContextIE{
 		DbType: config.Backend.Db.Type,
-		DbPath: config.Backend.Db.Path,
+		DbPath: dbPath,
 
 		BackendLogger: logger,
 	})
