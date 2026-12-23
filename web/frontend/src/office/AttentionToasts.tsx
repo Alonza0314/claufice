@@ -2,6 +2,7 @@ import type { Approval, Employee } from '../api'
 import Avatar from '../components/avatar/Avatar'
 import { deriveStatus } from '../components/employeeStatus/status'
 import { approvalLine } from '../lib/employeeFormat'
+import { useI18n } from '../i18n'
 import styles from '../components/notifications/toast.module.css'
 
 // One per employee: the newest reason they need you.
@@ -30,6 +31,7 @@ interface AttentionToastsProps {
 // "<name> needs you" toasts, bottom right. They stay until answered,
 // dismissed or replaced by a newer reason (OfficeProvider).
 export default function AttentionToasts({ toasts, notices, onClose, onOpen, onCloseNotice }: AttentionToastsProps) {
+  const { t } = useI18n()
   if (toasts.length === 0 && notices.length === 0) return null
   return (
     <div className={`${styles.stack} ${styles.attentionStack}`} aria-live="polite">
@@ -44,7 +46,7 @@ export default function AttentionToasts({ toasts, notices, onClose, onOpen, onCl
             type="button"
             className={styles.closeButton}
             onClick={() => onCloseNotice(notice.id)}
-            aria-label="關閉"
+            aria-label={t('common.close')}
           >
             ×
           </button>
@@ -57,7 +59,7 @@ export default function AttentionToasts({ toasts, notices, onClose, onOpen, onCl
         let error = false
         if (toast.kind === 'approval') {
           name = toast.employee?.name ?? toast.approval.employeeName
-          label = '等你批准'
+          label = t('status.label.approval')
           detail = approvalLine(toast.approval)
         } else {
           const status = deriveStatus(toast.employee)
@@ -82,14 +84,14 @@ export default function AttentionToasts({ toasts, notices, onClose, onOpen, onCl
               </span>
               <span className={styles.attentionDetail}>{detail}</span>
               <button type="button" className={styles.attentionGo} onClick={() => onOpen(toast.employeeId)}>
-                前往處理 <span aria-hidden="true">→</span>
+                {t('notify.go')} <span aria-hidden="true">→</span>
               </button>
             </span>
             <button
               type="button"
               className={styles.closeButton}
               onClick={() => onClose(toast.employeeId)}
-              aria-label={`先不管 ${name}`}
+              aria-label={t('notify.later', { name })}
             >
               ×
             </button>

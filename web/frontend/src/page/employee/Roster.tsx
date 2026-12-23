@@ -3,6 +3,7 @@ import Avatar from '../../components/avatar/Avatar'
 import { StatusPill } from '../../components/employeeStatus/EmployeeStatus'
 import { deriveStatus } from '../../components/employeeStatus/status'
 import { useOffice } from '../../office/officeContext'
+import { useI18n } from '../../i18n'
 import styles from './roster.module.css'
 
 interface RosterProps {
@@ -12,16 +13,17 @@ interface RosterProps {
 // The team on the left of the seat: everyone, with their status, from the
 // shared office watcher. Who needs you carries a pulsing mark.
 export default function Roster({ currentId }: RosterProps) {
+  const { t } = useI18n()
   const { employees: people, loading } = useOffice()
   const onDuty = people.filter((person) => person.running).length
 
   return (
-    <nav className={styles.roster} aria-label="團隊">
+    <nav className={styles.roster} aria-label={t('seat.roster.title')}>
       <div className={styles.head}>
-        <h2 className={styles.title}>團隊</h2>
+        <h2 className={styles.title}>{t('seat.roster.title')}</h2>
         {!loading && (
           <span className={styles.count}>
-            <span className={styles.countOn}>{onDuty}</span> / {people.length} 上班中
+            <span className={styles.countOn}>{onDuty}</span> {t('seat.roster.onDuty', { total: people.length })}
           </span>
         )}
       </div>
@@ -41,11 +43,13 @@ export default function Roster({ currentId }: RosterProps) {
                   to={`/employees/${encodeURIComponent(person.id)}`}
                   className={`${styles.item} ${active ? styles.active : ''} ${info.attention ? styles[info.key] : ''}`}
                   aria-current={active ? 'page' : undefined}
-                  title={`${person.name}${person.title ? `・${person.title}` : ''}（${info.label}：${info.detail}）`}
+                  title={t(person.title ? 'seat.roster.itemTitleRole' : 'seat.roster.itemTitle', {
+                    name: person.name, title: person.title ?? '', status: info.label, detail: info.detail,
+                  })}
                 >
                   <span className={styles.avatar}>
                     <Avatar status={info.key} size={34} />
-                    {info.attention && <span className={styles.flag} aria-label="需要你處理">!</span>}
+                    {info.attention && <span className={styles.flag} aria-label={t('seat.roster.needsYou')}>!</span>}
                   </span>
                   <span className={styles.text}>
                     <span className={styles.name}>{person.name}</span>
@@ -63,7 +67,7 @@ export default function Roster({ currentId }: RosterProps) {
       )}
 
       <Link to="/?hire=1" className={styles.hire}>
-        <span aria-hidden="true">＋</span> 新增員工
+        <span aria-hidden="true">＋</span> {t('seat.roster.hire')}
       </Link>
     </nav>
   )

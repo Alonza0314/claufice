@@ -1,15 +1,23 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { describeEvent } from '../../components/employeeStatus/events'
 import type { Employee } from '../../api'
-import { socketStateLabels, type SocketState } from '../../ws/reconnectingSocket'
-import { formatDate, formatFull, formatRelative, permissionLabel, shortSessionId } from '../../lib/employeeFormat'
+import type { SocketState } from '../../ws/reconnectingSocket'
+import { formatDate, formatFull, formatRelative, shortSessionId } from '../../lib/employeeFormat'
+import { useI18n, type MessageKey } from '../../i18n'
+import { permissionModeLabel } from '../office/permissionModes'
 import styles from './info-panel.module.css'
 
 // a socket's state as the seat shows it; 'off' = not attached because the
 // employee is off duty
 export type ConnectionState = SocketState | 'off'
 
-const connectionLabels: Record<ConnectionState, string> = { ...socketStateLabels, off: '沒在上班' }
+const connectionLabelKeys: Record<ConnectionState, MessageKey> = {
+  connecting: 'seat.connection.connecting',
+  open: 'seat.connection.open',
+  reconnecting: 'seat.connection.reconnecting',
+  stopped: 'seat.connection.stopped',
+  off: 'seat.connection.off',
+}
 
 interface InfoPanelProps {
   id: string
@@ -25,6 +33,7 @@ interface InfoPanelProps {
 export default function InfoPanel({ id, employee, terminal, manage, onEdit }: InfoPanelProps) {
   // rendered twice (side panel and the narrow layout's strip): unique ids
   const uid = useId()
+  const { t } = useI18n()
 
   // keep "3 分鐘前" fresh
   const [now, setNow] = useState(() => Date.now())
@@ -37,33 +46,33 @@ export default function InfoPanel({ id, employee, terminal, manage, onEdit }: In
     <div className={styles.panel}>
       <section className={styles.card} aria-labelledby={`${uid}-profile`}>
         <div className={styles.cardHead}>
-          <h3 id={`${uid}-profile`} className={styles.cardTitle}>員工資料</h3>
+          <h3 id={`${uid}-profile`} className={styles.cardTitle}>{t('seat.profile.title')}</h3>
           <button type="button" className={styles.edit} onClick={onEdit} disabled={!employee}>
             <PencilIcon />
-            編輯
+            {t('seat.profile.edit')}
           </button>
         </div>
         <dl className={styles.fields}>
-          <Field label="名字">{employee?.name ?? '…'}</Field>
-          <Field label="職稱">
-            {employee ? (employee.title || <span className={styles.muted}>未設定</span>) : '…'}
+          <Field label={t('seat.field.name')}>{employee?.name ?? '…'}</Field>
+          <Field label={t('seat.field.title')}>
+            {employee ? (employee.title || <span className={styles.muted}>{t('seat.field.notSet')}</span>) : '…'}
           </Field>
-          <Field label="資料夾"><code className={styles.mono}>~/office/{id}</code></Field>
-          <Field label="權限">
+          <Field label={t('seat.field.folder')}><code className={styles.mono}>~/office/{id}</code></Field>
+          <Field label={t('seat.field.permission')}>
             {employee ? (
               <>
-                {permissionLabel(employee.permissionMode)}
+                {permissionModeLabel(employee.permissionMode)}
                 <code className={styles.tag}>{employee.permissionMode}</code>
               </>
             ) : '…'}
           </Field>
-          <Field label="Session">
-            {employee?.sessionId ? <SessionId value={employee.sessionId} /> : <span className={styles.muted}>還沒開始過</span>}
+          <Field label={t('seat.field.session')}>
+            {employee?.sessionId ? <SessionId value={employee.sessionId} /> : <span className={styles.muted}>{t('seat.field.neverStarted')}</span>}
           </Field>
-          <Field label="入職">
+          <Field label={t('seat.field.hired')}>
             <code className={styles.mono} title={formatFull(employee?.createdAt)}>{formatDate(employee?.createdAt)}</code>
           </Field>
-          <Field label="最後動靜">
+          <Field label={t('seat.field.lastEvent')}>
             {employee ? (
               <span className={styles.event}>
                 {describeEvent(employee.lastEvent, employee.lastEventDetail)}
@@ -79,14 +88,14 @@ export default function InfoPanel({ id, employee, terminal, manage, onEdit }: In
       </section>
 
       <section className={styles.card} aria-labelledby={`${uid}-links`}>
-        <h3 id={`${uid}-links`} className={styles.cardTitle}>連線</h3>
+        <h3 id={`${uid}-links`} className={styles.cardTitle}>{t('seat.links.title')}</h3>
         <ul className={styles.links}>
-          <ConnectionRow name="終端機" path="terminal" state={terminal} />
+          <ConnectionRow name={t('seat.links.terminal')} path="terminal" state={terminal} />
         </ul>
       </section>
 
       <section className={styles.card} aria-labelledby={`${uid}-manage`}>
-        <h3 id={`${uid}-manage`} className={styles.cardTitle}>管理</h3>
+        <h3 id={`${uid}-manage`} className={styles.cardTitle}>{t('seat.manage.title')}</h3>
         {manage}
       </section>
     </div>
@@ -103,17 +112,19 @@ function Field({ label, children }: { label: string, children: ReactNode }) {
 }
 
 function ConnectionRow({ name, path, state }: { name: string, path: string, state: ConnectionState }) {
+  const { t } = useI18n()
   return (
     <li className={`${styles.link} ${styles[state]}`}>
       <span className={styles.light} aria-hidden="true" />
       <span className={styles.linkName}>{name}</span>
       <code className={styles.linkPath}>ws://…/{path}</code>
-      <span className={styles.linkState}>{connectionLabels[state]}</span>
+      <span className={styles.linkState}>{t(connectionLabelKeys[state])}</span>
     </li>
   )
 }
 
 function SessionId({ value }: { value: string }) {
+  const { t } = useI18n()
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -143,8 +154,8 @@ function SessionId({ value }: { value: string }) {
   return (
     <span className={styles.session}>
       <code className={styles.mono} title={value}>{shortSessionId(value)}</code>
-      <button type="button" className={styles.copy} onClick={copy} aria-label="複製 session id">
-        {copied ? '已複製' : '複製'}
+      <button type="button" className={styles.copy} onClick={copy} aria-label={t('seat.copySession')}>
+        {copied ? t('seat.copied') : t('seat.copy')}
       </button>
     </span>
   )

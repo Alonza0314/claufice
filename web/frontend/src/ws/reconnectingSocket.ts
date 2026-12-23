@@ -2,13 +2,6 @@ import { api, apiBaseUrl } from '../apiClient'
 
 export type SocketState = 'connecting' | 'open' | 'reconnecting' | 'stopped'
 
-export const socketStateLabels: Record<SocketState, string> = {
-  connecting: '連線中…',
-  open: '已連線',
-  reconnecting: '重新連線中…',
-  stopped: '已中斷',
-}
-
 export interface ReconnectingSocketOptions {
   // path under the API, e.g. /api/employees/x/terminal
   path: string

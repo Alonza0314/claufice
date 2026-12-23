@@ -14,9 +14,10 @@ import {
   formatDate,
   formatFull,
   formatRelative,
-  permissionLabel,
   shortSessionId,
 } from '../../lib/employeeFormat'
+import { useI18n } from '../../i18n'
+import { permissionModeLabel } from '../office/permissionModes'
 import DeleteFormerDialog from './DeleteFormerDialog'
 import styles from './former-page.module.css'
 
@@ -28,6 +29,7 @@ function httpStatus(error: unknown): number | undefined {
 // brings them back with their folder and conversation; delete is for good.
 // Read on mount and after each action (nothing changes here on its own).
 export default function FormerPage() {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const { errors, successes, addError, addSuccess, removeNotification } = useNotifications()
   // e.g. "已解僱 …" from the seat
@@ -46,9 +48,9 @@ export default function FormerPage() {
       setLoadError(null)
       setNow(Date.now())
     } catch (error: unknown) {
-      setLoadError(extractErrorMessage(error, '讀不到離職員工名單'))
+      setLoadError(extractErrorMessage(error, t('former.loadFailed')))
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     // in a timer, so no state is set in the effect body itself
@@ -63,16 +65,16 @@ export default function FormerPage() {
       const response = await api.rehireEmployee(former.id)
       void refreshOffice()
       navigate(seatPath(response.data.id), {
-        state: routeNotice(`歡迎回來，${former.name}！資料夾回到 ~/office/${response.data.id}`),
+        state: routeNotice(t('former.rehired', { name: former.name, folder: response.data.id })),
       })
     } catch (error: unknown) {
-      const message = extractErrorMessage(error, '重新聘用失敗')
+      const message = extractErrorMessage(error, t('former.rehireFailed'))
       if (httpStatus(error) === 500) {
         // hired, but claude did not start: they are back at their seat
         const list = await refreshOffice()
         if (list?.some((employee) => employee.id === former.employeeId)) {
           navigate(seatPath(former.employeeId), {
-            state: routeNotice(`已重新聘用 ${former.name}，但上班失敗：${message}`, 'error'),
+            state: routeNotice(t('former.rehiredStartFailed', { name: former.name, message }), 'error'),
           })
           return
         }
@@ -88,18 +90,20 @@ export default function FormerPage() {
       await api.deleteFormer(former.id, { confirm: former.employeeId, purgeTranscripts })
       setDeleting(null)
       addSuccess(purgeTranscripts
-        ? `已永久刪除 ${former.name} 的資料夾和對話紀錄`
-        : `已永久刪除 ${former.name} 的資料夾`)
+        ? t('former.deletedWithTranscripts', { name: former.name })
+        : t('former.deleted', { name: former.name }))
       await load()
       return null
     } catch (error: unknown) {
       // 409: the conversation records are shared with a current employee
-      return extractErrorMessage(error, '刪除失敗')
+      return extractErrorMessage(error, t('former.deleteFailed'))
     }
   }
 
   const loaded = formers !== null
   const count = formers?.length ?? 0
+  const [metaBefore, metaAfter = ''] = t('former.meta').split('{path}')
+  const [takenBefore, takenAfter = ''] = t('former.taken').split('{path}')
 
   return (
     <div className={styles.layout}>
@@ -111,24 +115,24 @@ export default function FormerPage() {
           <div>
             <p className={styles.kicker}>// FORMER</p>
             <h1 className={styles.title}>
-              離職員工
+              {t('former.title')}
               {loaded && <span className={styles.count}>{count}</span>}
             </h1>
           </div>
           <p className={styles.meta}>
-            解僱的員工資料夾都在 <code>~/office/.former/</code>，重新聘用會帶著原本的資料夾和對話回來
+            {metaBefore}<code>~/office/.former/</code>{metaAfter}
           </p>
         </header>
 
         {loadError && (
           <p className={styles.loadError} role="alert">
             {loadError}
-            <button type="button" className={styles.retry} onClick={() => void load()}>重試</button>
+            <button type="button" className={styles.retry} onClick={() => void load()}>{t('common.retry')}</button>
           </p>
         )}
 
         {!loaded && !loadError && (
-          <ul className={styles.list} aria-busy="true" aria-label="載入中">
+          <ul className={styles.list} aria-busy="true" aria-label={t('former.loading')}>
             {[0, 1].map((key) => <li key={key} className={styles.skeleton} />)}
           </ul>
         )}
@@ -138,11 +142,11 @@ export default function FormerPage() {
             <Avatar status="idle" size={96} />
             <div>
               <p className={styles.kicker}>// 0 FORMER</p>
-              <h2 className={styles.emptyTitle}>還沒有離職員工</h2>
+              <h2 className={styles.emptyTitle}>{t('former.empty.title')}</h2>
               <p className={styles.emptyText}>
-                大家都還在崗位上。解僱的員工會出現在這裡，資料夾和對話都會保留，隨時可以請回來。
+                {t('former.empty.text')}
               </p>
-              <Link to="/" className={styles.backLink}>← 回到辦公室</Link>
+              <Link to="/" className={styles.backLink}>{t('former.empty.back')}</Link>
             </div>
           </div>
         )}
@@ -170,25 +174,25 @@ export default function FormerPage() {
 
                 <dl className={styles.facts}>
                   <div className={styles.fact}>
-                    <dt>解僱日</dt>
+                    <dt>{t('former.dismissedAt')}</dt>
                     <dd title={formatFull(former.dismissedAt)}>
                       {formatDate(former.dismissedAt)}
                       <span className={styles.sub}>{formatRelative(former.dismissedAt, now)}</span>
                     </dd>
                   </div>
                   <div className={styles.fact}>
-                    <dt>入職日</dt>
+                    <dt>{t('former.createdAt')}</dt>
                     <dd title={formatFull(former.createdAt)}>{formatDate(former.createdAt)}</dd>
                   </div>
                   <div className={styles.fact}>
-                    <dt>大小</dt>
+                    <dt>{t('former.size')}</dt>
                     <dd>{formatBytes(former.sizeBytes)}</dd>
                   </div>
                   <div className={styles.fact}>
-                    <dt>Session</dt>
+                    <dt>{t('former.session')}</dt>
                     <dd title={former.sessionId || undefined}>
                       {former.sessionId ? shortSessionId(former.sessionId) : '—'}
-                      <span className={styles.sub}>{permissionLabel(former.permissionMode)}</span>
+                      <span className={styles.sub}>{permissionModeLabel(former.permissionMode)}</span>
                     </dd>
                   </div>
                 </dl>
@@ -201,7 +205,7 @@ export default function FormerPage() {
                     disabled={!former.canRehire || rehiring !== null}
                     aria-describedby={former.canRehire ? undefined : `${former.id}-why`}
                   >
-                    {rehiring === former.id ? '聘用中…' : '重新聘用'}
+                    {rehiring === former.id ? t('former.rehiring') : t('former.rehire')}
                   </button>
                   <button
                     type="button"
@@ -209,11 +213,11 @@ export default function FormerPage() {
                     onClick={() => setDeleting(former)}
                     disabled={rehiring !== null}
                   >
-                    永久刪除
+                    {t('former.delete')}
                   </button>
                   {!former.canRehire && (
                     <p id={`${former.id}-why`} className={styles.why}>
-                      已經有同名的員工或資料夾 <code>~/office/{former.employeeId}</code>
+                      {takenBefore}<code>~/office/{former.employeeId}</code>{takenAfter}
                     </p>
                   )}
                 </div>

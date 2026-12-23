@@ -1,5 +1,6 @@
 import { ActivityKind, type ActivityEvent } from '../api'
 import type { StatusKey } from '../components/employeeStatus/status'
+import { t, type MessageKey } from '../i18n'
 
 // One activity event (GET /api/events) as a short sentence for 「剛剛發生」,
 // and the status color its dot borrows.
@@ -7,34 +8,39 @@ import type { StatusKey } from '../components/employeeStatus/status'
 export function describeActivity(event: ActivityEvent): string {
   const name = event.employeeName || event.employeeId
   const detail = event.detail
+  const say = (key: MessageKey, withDetail?: MessageKey) => (
+    withDetail && detail ? t(withDetail, { name, detail }) : t(key, { name })
+  )
   switch (event.kind) {
     case ActivityKind.Hired:
-      return `${name} 入職了`
+      return say('activity.hired')
     case ActivityKind.Started:
-      return detail === 'resume' ? `${name} 開機後回來上班` : `${name} 開始上班`
+      return say(detail === 'resume' ? 'activity.resumed' : 'activity.started')
     case ActivityKind.Stopped:
-      return detail === 'maxActive' ? `${name} 沒有上班：同時上班的人數已滿` : `${name} 下班了`
+      return say(detail === 'maxActive' ? 'activity.stoppedFull' : 'activity.stopped')
     case ActivityKind.Exited:
-      return detail ? `${name} 的 claude 自己結束了（${detail}）` : `${name} 的 claude 自己結束了`
+      return say('activity.exited', 'activity.exitedWhy')
     case ActivityKind.Finished:
-      return `${name} 做完了一件工作`
+      return say('activity.finished')
     case ActivityKind.Failed:
-      return `${name} 的工作出錯了`
+      return say('activity.failed')
     case ActivityKind.ApprovalRequested:
       // detail: "<tool>：<summary>"
-      return detail ? `${name} 想要使用 ${detail}` : `${name} 想要使用工具`
+      return say('activity.approvalRequested', 'activity.approvalRequestedTool')
     case ActivityKind.Approved:
-      return detail ? `你允許了 ${name} 使用 ${detail}` : `你允許了 ${name} 的請求`
+      return say('activity.approved', 'activity.approvedTool')
     case ActivityKind.Denied:
-      return detail ? `你拒絕了 ${name} 使用 ${detail}` : `你拒絕了 ${name} 的請求`
+      return say('activity.denied', 'activity.deniedTool')
     case ActivityKind.Dismissed:
-      return `${name} 被解僱了`
+      return say('activity.dismissed')
     case ActivityKind.Rehired:
-      return `${name} 重新聘用回來了`
+      return say('activity.rehired')
     case ActivityKind.Deleted:
-      return `${name} 的資料夾已永久刪除`
+      return say('activity.deleted')
     default:
-      return detail ? `${name}：${event.kind}（${detail}）` : `${name}：${event.kind}`
+      return detail
+        ? t('activity.otherDetail', { name, kind: event.kind, detail })
+        : t('activity.other', { name, kind: event.kind })
   }
 }
 

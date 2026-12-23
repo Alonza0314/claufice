@@ -1,0 +1,91 @@
+// namespace "errors": every key starts with "errors."
+// The backend's (English) error messages, translated. apiClient.ts maps each
+// backend message to one of these keys: exact messages by a table, messages
+// with values by a pattern ({n}, {folder}, {inner} are taken from it).
+const errors = {
+  // sign-in and session
+  'errors.invalidCredentials': '帳號或密碼錯誤',
+  'errors.tooManyAttempts': '嘗試次數太多，請稍後再試',
+  'errors.notSignedIn': '還沒登入',
+  'errors.noRefreshToken': '登入已過期，請重新登入',
+  'errors.invalidToken': '登入狀態無效，請重新登入',
+  'errors.csrf': '安全檢查失敗，請重新整理頁面再試一次',
+  'errors.loginSuccessful': '登入成功',
+  'errors.sessionRenewed': '已更新登入狀態',
+  'errors.interrupted': '已中斷',
+
+  // requests
+  'errors.invalidRequest': '請求格式不正確',
+  'errors.notFound': '找不到',
+  'errors.limitNumber': '數量必須是數字',
+  'errors.limitRange': '數量必須在 1 到 {n} 之間',
+  'errors.decision': '只能選擇允許或拒絕',
+  'errors.invalidHookInput': 'hook 的內容不正確',
+  'errors.invalidHookToken': 'hook 的 token 不正確',
+  'errors.missingHookEvent': 'hook 缺少 hook_event_name',
+  'errors.createJwt': '無法建立登入憑證',
+
+  // office and employees
+  'errors.officeNotSetUp': '辦公室還沒設定好',
+  'errors.claudeNotFound': '找不到 claude CLI（office.claudePath）',
+  'errors.noSuchEmployee': '沒有這位員工',
+  'errors.noSuchFormer': '沒有這位離職員工',
+  'errors.invalidFormerId': '離職員工的 ID 不正確',
+  'errors.folderName': '資料夾名稱不正確：只能用 1–40 個小寫英文、數字或「-」，而且不能以「-」開頭',
+  'errors.folderOutside': '資料夾名稱不正確：超出辦公室的範圍',
+  'errors.storedFolder': '儲存的資料夾名稱不正確',
+  'errors.permissionMode': '權限不正確：只能是 manual、acceptEdits 或 plan',
+  'errors.folderTaken': '已經有員工使用這個資料夾',
+  'errors.folderTakenBy': '已經有員工使用資料夾 {folder}',
+  'errors.folderExists': '資料夾 {folder} 已經存在',
+  'errors.folderMissing': '員工的資料夾不見了',
+  'errors.nameLength': '名字要 1–{n} 個字',
+  'errors.titleLength': '職稱最多 {n} 個字',
+  'errors.messageLength': '訊息最多 {n} 個字',
+  'errors.profileSize': '職務說明最多 64 KB',
+  'errors.tooManyAtWork': '同時上班的人數已達上限（{n} 人）',
+  'errors.alreadyRunning': '已經在上班了',
+  'errors.notRunning': '沒在上班',
+  'errors.dismissedJustNow': '剛剛才解僱，請過一秒再試',
+  'errors.confirmFolder': '請輸入資料夾名稱 {folder} 來確認',
+  'errors.currentTranscripts': '在職員工 {folder} 用的是同一份對話紀錄：請不要連同對話紀錄一起刪除',
+  'errors.formerTranscripts': '離職員工 {folder} 用的是同一份對話紀錄：請不要連同對話紀錄一起刪除',
+  'errors.createdNotStarted': '員工已建立，但無法開始上班：{inner}',
+  'errors.rehiredNotStarted': '已重新聘用，但無法開始上班：{inner}',
+  'errors.startedNotSaved': '已開始上班，但無法儲存員工資料',
+  'errors.approvalGone': '這個批准已經處理或過期了',
+
+  // shells
+  'errors.noSuchShell': '沒有這個 shell',
+  'errors.tooManyShells': '已經開了 {n} 個 shell：請先關掉一些',
+  'errors.shellNumbers': 'shell 編號用完了：請關掉所有 shell，再從 1 開始',
+
+  // failed operations
+  'errors.failed.createFolder': '無法建立資料夾',
+  'errors.failed.createFormerFolder': '無法建立離職員工的資料夾',
+  'errors.failed.deleteClaudeMd': '無法刪除 CLAUDE.md',
+  'errors.failed.deleteFolder': '無法刪除資料夾',
+  'errors.failed.deleteRecord': '無法刪除紀錄',
+  'errors.failed.deleteTranscripts': '無法刪除對話紀錄',
+  'errors.failed.dismiss': '無法解僱這位員工',
+  'errors.failed.endShell': '無法結束 shell',
+  'errors.failed.interrupt': '無法中斷目前的工作',
+  'errors.failed.listFormer': '讀不到離職員工名單',
+  'errors.failed.listActivity': '讀不到活動紀錄',
+  'errors.failed.listEmployees': '讀不到員工名單',
+  'errors.failed.moveFolder': '無法移動資料夾',
+  'errors.failed.moveFolderBack': '無法把資料夾移回原處',
+  'errors.failed.readClaudeMd': '讀不到 CLAUDE.md',
+  'errors.failed.readEmployee': '讀不到員工資料',
+  'errors.failed.readFormer': '讀不到離職員工資料',
+  'errors.failed.recordEvent': '無法記錄事件',
+  'errors.failed.rehire': '無法重新聘用',
+  'errors.failed.saveDismissal': '無法儲存解僱紀錄',
+  'errors.failed.saveEmployee': '無法儲存員工資料',
+  'errors.failed.startSession': '無法開始工作階段',
+  'errors.failed.startShell': '無法開啟 shell',
+  'errors.failed.stopSession': '無法結束工作階段',
+  'errors.failed.writeClaudeMd': '無法寫入 CLAUDE.md',
+} as const
+
+export default errors

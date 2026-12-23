@@ -1,6 +1,6 @@
 # Using the office
 
-The web interface is in Traditional Chinese; the names of buttons and statuses below are given as they appear on screen.
+The web interface speaks Traditional Chinese and English. It follows your browser's language by default; change it with the language menu (the globe) in the top bar or on the sign-in page — the choice is kept in this browser. Below, buttons and statuses are named in Chinese as they appear in the Chinese interface.
 
 ## Hiring (新增員工)
 

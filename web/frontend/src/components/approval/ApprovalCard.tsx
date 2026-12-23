@@ -5,6 +5,7 @@ import Avatar from '../avatar/Avatar'
 import { StatusPill } from '../employeeStatus/EmployeeStatus'
 import { useOffice } from '../../office/officeContext'
 import { useNow } from '../../hooks/useNow'
+import { useI18n } from '../../i18n'
 import { formatFull, formatRelative, formatRemaining } from '../../lib/employeeFormat'
 import styles from './approval-card.module.css'
 
@@ -28,6 +29,7 @@ interface ApprovalCardProps {
 // (OfficeProvider.decide). The tool input is shown as plain text only.
 export default function ApprovalCard({ approval, employee = null, showEmployee = true, compact = false }: ApprovalCardProps) {
   const { decide } = useOffice()
+  const { t } = useI18n()
   const now = useNow(15_000)
   const uid = useId()
   const [busy, setBusy] = useState<'allow' | 'deny' | null>(null)
@@ -35,7 +37,7 @@ export default function ApprovalCard({ approval, employee = null, showEmployee =
   const [reason, setReason] = useState('')
 
   const name = employee?.name ?? approval.employeeName
-  const tool = approval.toolName || '工具'
+  const tool = approval.toolName || t('approval.aTool')
   const remaining = formatRemaining(approval.expiresAt, now)
   const expired = remaining === '' && !Number.isNaN(Date.parse(approval.expiresAt))
   const locked = busy !== null || expired
@@ -56,7 +58,7 @@ export default function ApprovalCard({ approval, employee = null, showEmployee =
   return (
     <article
       className={`${styles.card} ${compact ? styles.compact : ''}`}
-      aria-label={`${name} 等你批准：要使用 ${tool}`}
+      aria-label={t('approval.cardLabel', { name, tool })}
     >
       {showEmployee && (
         <header className={styles.head}>
@@ -65,21 +67,21 @@ export default function ApprovalCard({ approval, employee = null, showEmployee =
             <span className={styles.name}>{name}</span>
             {employee?.title && <span className={styles.role}>{employee.title}</span>}
           </span>
-          <StatusPill status="waiting" label="等你批准" size="sm" />
+          <StatusPill status="waiting" label={t('status.label.approval')} size="sm" />
         </header>
       )}
 
       <div className={styles.ask}>
         <span className={styles.askText}>
-          要使用 <code className={styles.tool}>{tool}</code>
+          {t('approval.wantsBefore')}<code className={styles.tool}>{tool}</code>{t('approval.wantsAfter')}
         </span>
         <span className={styles.times}>
           <time dateTime={approval.createdAt} title={formatFull(approval.createdAt)}>
             {formatRelative(approval.createdAt, now)}
           </time>
           <span aria-hidden="true"> · </span>
-          <span title={`${formatFull(approval.expiresAt)} 後只能在終端機回答`}>
-            {expired ? '已逾時' : `${remaining}後改回終端機`}
+          <span title={t('approval.until', { time: formatFull(approval.expiresAt) })}>
+            {expired ? t('approval.expired') : t('approval.remaining', { time: remaining })}
           </span>
         </span>
       </div>
@@ -87,23 +89,23 @@ export default function ApprovalCard({ approval, employee = null, showEmployee =
       {approval.summary ? (
         <code className={styles.summary}>{approval.summary}</code>
       ) : (
-        <p className={styles.noSummary}>沒有摘要，展開看完整內容</p>
+        <p className={styles.noSummary}>{t('approval.noSummary')}</p>
       )}
 
       {approval.toolInput && (
         <details className={styles.details}>
-          <summary className={styles.detailsSummary}>完整內容</summary>
+          <summary className={styles.detailsSummary}>{t('approval.fullInput')}</summary>
           {/* plain text: React escapes it, it is never parsed as HTML */}
           <pre className={styles.input}>{approval.toolInput}</pre>
         </details>
       )}
 
       {expired ? (
-        <p className={styles.expired}>網頁上已經不能回答了，請到他的終端機回答。</p>
+        <p className={styles.expired}>{t('approval.expiredHint')}</p>
       ) : denying ? (
         <form className={styles.denyForm} onSubmit={confirmDeny}>
           <label className={styles.denyLabel} htmlFor={`${uid}-reason`}>
-            拒絕原因 <span className={styles.optional}>選填，claude 會讀到</span>
+            {t('approval.reason')} <span className={styles.optional}>{t('approval.reasonOptional')}</span>
           </label>
           <textarea
             id={`${uid}-reason`}
@@ -111,7 +113,7 @@ export default function ApprovalCard({ approval, employee = null, showEmployee =
             value={reason}
             maxLength={maxReason}
             rows={2}
-            placeholder="例如：先不要動 main 分支，改用新的分支"
+            placeholder={t('approval.reasonPlaceholder')}
             disabled={busy !== null}
             onChange={(event) => setReason(event.target.value)}
             autoFocus
@@ -124,10 +126,10 @@ export default function ApprovalCard({ approval, employee = null, showEmployee =
               onClick={() => setDenying(false)}
               disabled={busy !== null}
             >
-              取消
+              {t('common.cancel')}
             </button>
             <button type="submit" className={styles.deny} disabled={busy !== null}>
-              {busy === 'deny' ? '送出中…' : '確認拒絕'}
+              {busy === 'deny' ? t('approval.sending') : t('approval.confirmDeny')}
             </button>
           </div>
         </form>
@@ -138,18 +140,18 @@ export default function ApprovalCard({ approval, employee = null, showEmployee =
             className={styles.allow}
             onClick={() => void send(ApprovalDecisionDecisionEnum.Allow)}
             disabled={locked}
-            aria-label={`允許 ${name} 使用 ${tool}`}
+            aria-label={t('approval.allowLabel', { name, tool })}
           >
-            {busy === 'allow' ? '送出中…' : '允許'}
+            {busy === 'allow' ? t('approval.sending') : t('approval.allow')}
           </button>
           <button
             type="button"
             className={styles.deny}
             onClick={() => setDenying(true)}
             disabled={locked}
-            aria-label={`拒絕 ${name} 使用 ${tool}`}
+            aria-label={t('approval.denyLabel', { name, tool })}
           >
-            拒絕
+            {t('approval.deny')}
           </button>
         </div>
       )}

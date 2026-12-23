@@ -7,6 +7,7 @@
 - **Real sessions, nothing emulated.** Every employee is the `claude` CLI you already use, in its own folder, with its own conversation. No API keys, no Agent SDK: it runs the CLI on the host.
 - **Know who needs you.** Hooks report what each employee is doing. When one asks for permission, asks a question or fails, you get an in-page notice, a desktop notification, a count in the tab title and a bell in the top bar.
 - **Sessions that keep running.** Sessions live in tmux, apart from the web server: closing the page or restarting the backend never interrupts an employee, and employees on duty come back after a reboot.
+- **In your language.** The interface speaks Traditional Chinese and English, following your browser unless you pick one.
 - **Manage the team.** Hire, go off duty, restart, interrupt, edit an employee's title and standing instructions (their `CLAUDE.md`), dismiss and rehire — nothing is deleted until you say so.
 
 ## How it works

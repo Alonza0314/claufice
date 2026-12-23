@@ -10,6 +10,7 @@ import { useNotifications } from '../../hooks/useNotifications'
 import { routeNotice, useRouteNotice } from '../../hooks/useRouteNotice'
 import { api, extractErrorMessage } from '../../apiClient'
 import type { Employee } from '../../api'
+import { useI18n } from '../../i18n'
 import { startLimitReason, useOffice } from '../../office/officeContext'
 import { attentionKey } from '../../office/attention'
 import TerminalPanel from './TerminalPanel'
@@ -35,6 +36,7 @@ export default function EmployeePage() {
 }
 
 function EmployeeSeat({ id }: { id: string }) {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const { errors, successes, addError, addSuccess, removeNotification } = useNotifications()
   // e.g. "已重新聘用" from the former employees page
@@ -83,13 +85,13 @@ function EmployeeSeat({ id }: { id: string }) {
         if (status === 404) {
           setNotFound(true)
         } else {
-          addError(extractErrorMessage(error, '讀不到員工資料'))
+          addError(extractErrorMessage(error, t('seat.loadFailed')))
         }
       })
     return () => {
       cancelled = true
     }
-  }, [id, addError])
+  }, [id, addError, t])
 
   const employee = listed ?? fetched
   const missing = notFound && !listed
@@ -106,7 +108,7 @@ function EmployeeSeat({ id }: { id: string }) {
     .sort((a, b) => a - b)
   // the chosen shell is gone (ended elsewhere, never opened here): Claude
   const tab: TerminalTab = chosenTab === 'claude' || shellTabs.includes(chosenTab) ? chosenTab : 'claude'
-  const addBlocked = listedShells.length >= maxShells ? `最多 ${maxShells} 個 shell` : ''
+  const addBlocked = listedShells.length >= maxShells ? t('seat.shellLimit', { max: maxShells }) : ''
 
   const refreshShells = useCallback(() => {
     void refresh()
@@ -155,10 +157,10 @@ function EmployeeSeat({ id }: { id: string }) {
     try {
       await api.endShell(id, shell)
       setEndShellTarget(null)
-      addSuccess(`已結束 Shell ${shell}`)
+      addSuccess(t('seat.shellEnded', { shell }))
       await closeShellTab(shell)
     } catch (error: unknown) {
-      addError(extractErrorMessage(error, '結束 shell 失敗'))
+      addError(extractErrorMessage(error, t('seat.endShellFailed')))
       await refresh()
     } finally {
       setEndingShell(false)
@@ -177,7 +179,7 @@ function EmployeeSeat({ id }: { id: string }) {
       selectTab(shell, 'pointer')
       await refresh()
     } catch (error: unknown) {
-      addError(extractErrorMessage(error, '開新的 shell 失敗'))
+      addError(extractErrorMessage(error, t('seat.addShellFailed')))
       await refresh()
     } finally {
       setAddingShell(false)
@@ -192,9 +194,9 @@ function EmployeeSeat({ id }: { id: string }) {
       setFetched(response.data)
       await refresh()
       setStarts((count) => count + 1)
-      addSuccess('開始上班了')
+      addSuccess(t('seat.started'))
     } catch (error: unknown) {
-      addError(extractErrorMessage(error, '上班失敗'))
+      addError(extractErrorMessage(error, t('seat.startFailed')))
       await refresh()
     } finally {
       setBusy(null)
@@ -206,9 +208,9 @@ function EmployeeSeat({ id }: { id: string }) {
     setBusy('interrupt')
     try {
       await api.interruptEmployee(id)
-      addSuccess('已送出 Esc，他會停下目前的工作')
+      addSuccess(t('seat.interrupted'))
     } catch (error: unknown) {
-      addError(extractErrorMessage(error, '中斷失敗'))
+      addError(extractErrorMessage(error, t('seat.interruptFailed')))
     } finally {
       await refresh()
       setBusy(null)
@@ -225,9 +227,9 @@ function EmployeeSeat({ id }: { id: string }) {
       setFetched(response.data)
       await refresh()
       setStarts((count) => count + 1)
-      addSuccess('重新啟動了，接續同一段對話')
+      addSuccess(t('seat.restarted'))
     } catch (error: unknown) {
-      addError(extractErrorMessage(error, '重新啟動失敗'))
+      addError(extractErrorMessage(error, t('seat.restartFailed')))
       await refresh()
     } finally {
       setBusy(null)
@@ -241,9 +243,9 @@ function EmployeeSeat({ id }: { id: string }) {
     try {
       const response = await api.stopEmployee(id)
       setFetched(response.data)
-      addSuccess('下班了')
+      addSuccess(t('seat.stopped'))
     } catch (error: unknown) {
-      addError(extractErrorMessage(error, '下班失敗'))
+      addError(extractErrorMessage(error, t('seat.stopFailed')))
     } finally {
       await refresh()
       setBusy(null)
@@ -259,21 +261,21 @@ function EmployeeSeat({ id }: { id: string }) {
       setDismissOpen(false)
       void refresh()
       navigate('/former', {
-        state: routeNotice(`已解僱 ${name}，資料夾在 ~/office/.former/${response.data.id}`),
+        state: routeNotice(t('seat.dismissed', { name, folder: response.data.id })),
       })
     } catch (error: unknown) {
-      addError(extractErrorMessage(error, '解僱失敗'))
+      addError(extractErrorMessage(error, t('seat.dismissFailed')))
       await refresh()
       setBusy(null)
     }
   }
 
   const handleProfileSaved = useCallback((name: string) => {
-    addSuccess(`已儲存 ${name} 的資料`)
+    addSuccess(t('seat.profileSaved', { name }))
     void refresh()
     // the header reads `fetched` until the watcher's next read lists the new name
     setFetched((current) => (current ? { ...current, name } : current))
-  }, [addSuccess, refresh])
+  }, [addSuccess, refresh, t])
 
   const running = employee?.running ?? false
   const info = employee
@@ -288,7 +290,7 @@ function EmployeeSeat({ id }: { id: string }) {
   const crashed = employee !== null && !running && info.key === 'error'
   const startButton = (
     <Button onClick={handleStart} disabled={busy !== null || startBlocked !== ''}>
-      {busy === 'start' ? '啟動中…' : crashed ? '重新上班' : '上班'}
+      {busy === 'start' ? t('seat.starting') : crashed ? t('seat.startAgain') : t('seat.start')}
     </Button>
   )
   const infoPanel = (
@@ -313,12 +315,14 @@ function EmployeeSeat({ id }: { id: string }) {
     />
   )
 
+  const [notFoundBefore, notFoundAfter = ''] = t('seat.notFound.text').split('{folder}')
+
   return (
     <div className={styles.page}>
       <NotificationContainer errors={errors} successes={successes} onClose={removeNotification} />
       <TopBar>
-        <nav className={styles.breadcrumb} aria-label="位置">
-          <Link to="/">辦公室</Link>
+        <nav className={styles.breadcrumb} aria-label={t('seat.breadcrumb')}>
+          <Link to="/">{t('seat.office')}</Link>
           <span className={styles.crumbSep} aria-hidden="true">/</span>
           <span aria-current="page">{missing ? id : employee?.name ?? '…'}</span>
         </nav>
@@ -329,11 +333,11 @@ function EmployeeSeat({ id }: { id: string }) {
           <div className={styles.notFound}>
             <Avatar status="offline" size={96} />
             <p className={styles.notFoundCode}>404 // seat not found</p>
-            <h1 className={styles.notFoundTitle}>找不到這位員工</h1>
+            <h1 className={styles.notFoundTitle}>{t('seat.notFound.title')}</h1>
             <p className={styles.notFoundText}>
-              資料夾 <code>{id}</code> 沒有員工。
+              {notFoundBefore}<code>{id}</code>{notFoundAfter}
             </p>
-            <Link to="/" className={styles.backLink}>← 回到辦公室</Link>
+            <Link to="/" className={styles.backLink}>{t('seat.notFound.back')}</Link>
           </div>
         </main>
       ) : (
@@ -346,11 +350,11 @@ function EmployeeSeat({ id }: { id: string }) {
             <header className={styles.header}>
               <div className={styles.identity}>
                 <span className={styles.bigAvatar}>
-                  <Avatar status={info.key} size={64} title={`${employee?.name ?? id}：${info.label}`} />
+                  <Avatar status={info.key} size={64} title={t('seat.avatarTitle', { name: employee?.name ?? id, status: info.label })} />
                 </span>
                 <div className={styles.identityText}>
                   <div className={styles.nameRow}>
-                    <h1 className={styles.name}>{employee?.name ?? '載入中…'}</h1>
+                    <h1 className={styles.name}>{employee?.name ?? t('seat.loading')}</h1>
                     {employee?.title && <span className={styles.role}>{employee.title}</span>}
                     {employee && <StatusPill status={info.key} label={info.label} />}
                   </div>
@@ -365,8 +369,8 @@ function EmployeeSeat({ id }: { id: string }) {
             {/* narrow screens: the info panel folds under the header */}
             <details className={styles.infoStrip}>
               <summary className={styles.infoSummary}>
-                <span className={styles.infoSummaryLabel}>員工資料 · 連線</span>
-                <span className={styles.infoSummaryHint}>展開</span>
+                <span className={styles.infoSummaryLabel}>{t('seat.infoStrip')}</span>
+                <span className={styles.infoSummaryHint}>{t('seat.infoStripHint')}</span>
               </summary>
               <div className={styles.infoBody}>{infoPanel}</div>
             </details>
@@ -380,7 +384,7 @@ function EmployeeSeat({ id }: { id: string }) {
               />
             )}
 
-            <section className={styles.stage} aria-label="終端機">
+            <section className={styles.stage} aria-label={t('seat.terminal')}>
               <TerminalTabs
                 idBase={tabIdBase}
                 current={tab}
@@ -441,7 +445,7 @@ function EmployeeSeat({ id }: { id: string }) {
             </section>
           </main>
 
-          <aside className={styles.side} aria-label="員工資料">
+          <aside className={styles.side} aria-label={t('seat.info')}>
             {infoPanel}
           </aside>
         </div>

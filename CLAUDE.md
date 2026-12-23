@@ -12,6 +12,7 @@ claufice (Claude Office): a web office where each employee is a `claude` CLI ses
 | `web/frontend/src/auth/session.ts` | Reads the CSRF cookie (`csrfToken`, `hasSession`); the session tokens themselves are HttpOnly |
 | `web/frontend/src/page/<name>/` | One folder per page (`XxxPage.tsx` + `xxx-page.module.css`) |
 | `web/frontend/src/components/` | Shared components (button, modal, pager, sidebar, ...) |
+| `web/frontend/src/i18n/` | The UI dictionary (zh-TW source, en), `t` / `useI18n`; see `docs/claude-office/i18n.md` |
 | `web/backend/internal/api_<area>.go` | Routes and gin handlers of one area |
 | `web/backend/internal/session.go` | Session cookies, CSRF tokens, `POST /api/auth/refresh` |
 | `web/backend/internal/middleware.go` | The auth middleware (session cookie + CSRF), `currentSubject(c)` for handlers behind it |
@@ -44,6 +45,7 @@ Postman is not used; do not add a collection.
 - **401 means "our own session is invalid", nothing else.** On a 401 the frontend renews the session once, then logs the user out (`apiClient.ts`). When a call the backend makes to another service is rejected, answer 502 (or 403), never pass its 401 through.
 - **Never hard-code the API host or port in the frontend.** Use `apiBaseUrl` from `apiClient.ts` (the page's own origin). For a WebSocket, derive it: `apiBaseUrl.replace(/^http/, 'ws')`.
 - Errors answer `{message}` (`model.ResponseMessage`); in middleware use `abortWithError`.
+- **No hard-coded UI text.** Every string the user sees goes through the dictionary (`t('ns.key')`, keys in `src/i18n/locales/zh-TW/` and the same keys in `en/`); components that show text call `useI18n()`. Dates and numbers go through `Intl` with the current language. Backend messages stay English; the frontend translates them in the `errors` namespace.
 - A new logger tag needs both `logger/tag.go` and a field in `logger/logger.go`.
 - New config fields (including `trustedProxies` / `rateLimit` changes) go in `config/config.go` and `config.yaml`.
 - Files embedded with `//go:embed` under `web/backend` trigger a rebuild in `make` like `.go` files do.

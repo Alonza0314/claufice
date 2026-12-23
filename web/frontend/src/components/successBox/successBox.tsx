@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useI18n } from '../../i18n'
 import styles from '../notifications/toast.module.css'
 
 interface SuccessMessage {
@@ -22,6 +23,7 @@ function SingleSuccess({
   onClose: (id: string) => void
   duration: number
 }) {
+  const { t } = useI18n()
   useEffect(() => {
     const timer = setTimeout(() => {
       onClose(success.id)
@@ -37,7 +39,7 @@ function SingleSuccess({
         type="button"
         className={styles.closeButton}
         onClick={() => onClose(success.id)}
-        aria-label="關閉訊息"
+        aria-label={t('components.closeMessage')}
       >
         ×
       </button>

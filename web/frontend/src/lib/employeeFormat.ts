@@ -1,23 +1,6 @@
-import { PermissionMode } from '../api'
+import { currentLang, t } from '../i18n'
 
 // Formatting shared by the office and seat pages.
-
-export interface PermissionOption {
-  value: PermissionMode
-  label: string
-  hint: string
-}
-
-// the three permission modes, as the hire dialog offers them
-export const permissionOptions: PermissionOption[] = [
-  { value: PermissionMode.Manual, label: '每次詢問', hint: '每個動作都先問你' },
-  { value: PermissionMode.AcceptEdits, label: '自動改檔案', hint: '改檔案不問，跑指令會問' },
-  { value: PermissionMode.Plan, label: '只規劃', hint: '只出計畫不動手' },
-]
-
-export function permissionLabel(mode: string): string {
-  return permissionOptions.find((option) => option.value === mode)?.label ?? mode
-}
 
 // a claude session id, short enough for a card: the first block of the uuid
 export function shortSessionId(sessionId: string): string {
@@ -32,42 +15,64 @@ function parse(value?: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
+// Dates, times and numbers come from Intl in the UI language. The
+// formatters are kept per language (they are not cheap to create).
+const formatters = new Map<string, Intl.DateTimeFormat | Intl.RelativeTimeFormat | Intl.NumberFormat>()
 
-// 2026-12-22
+function cached<T extends Intl.DateTimeFormat | Intl.RelativeTimeFormat | Intl.NumberFormat>(name: string, make: (lang: string) => T): T {
+  const lang = currentLang()
+  const key = `${lang}|${name}`
+  let formatter = formatters.get(key)
+  if (!formatter) {
+    formatter = make(lang)
+    formatters.set(key, formatter)
+  }
+  return formatter as T
+}
+
+// Chinese clocks read 14:05 (not 下午02:05); English keeps its own 2:05 PM
+function hours(lang: string): Intl.DateTimeFormatOptions {
+  return lang === 'zh-TW' ? { hourCycle: 'h23' } : {}
+}
+
+// 2026年12月22日 / Dec 22, 2026
 export function formatDate(value?: string): string {
   const date = parse(value)
   if (!date) return '—'
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  return cached('date', (lang) => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' })).format(date)
 }
 
-// 14:05, or 12-21 14:05 when not today
+// 14:05 (2:05 PM), or with the month and day when not today
 export function formatClock(value?: string, now = new Date()): string {
   const date = parse(value)
   if (!date) return ''
-  const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}`
-  if (date.toDateString() === now.toDateString()) return clock
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${clock}`
+  if (date.toDateString() === now.toDateString()) {
+    return cached('clock', (lang) => new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', ...hours(lang) })).format(date)
+  }
+  return cached('dayClock', (lang) => new Intl.DateTimeFormat(lang, {
+    month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', ...hours(lang),
+  })).format(date)
 }
 
 // the full local time, for a title attribute
 export function formatFull(value?: string): string {
   const date = parse(value)
-  return date ? date.toLocaleString('zh-TW', { hour12: false }) : ''
+  if (!date) return ''
+  return cached('full', (lang) => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'medium', ...hours(lang) })).format(date)
 }
 
-// 剛剛 / 3 分鐘前 / 2 小時前 / 5 天前
+// 剛剛 / 3 分鐘前 / 2 小時前 / 5 天前 (just now / 3 minutes ago / ...)
 export function formatRelative(value?: string, now = Date.now()): string {
   const date = parse(value)
   if (!date) return ''
   const seconds = Math.max(0, Math.round((now - date.getTime()) / 1000))
-  if (seconds < 45) return '剛剛'
+  if (seconds < 45) return t('common.time.justNow')
+  const relative = cached('relative', (lang) => new Intl.RelativeTimeFormat(lang, { numeric: 'always' }))
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes} 分鐘前`
+  if (minutes < 60) return relative.format(-minutes, 'minute')
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours} 小時前`
-  const days = Math.round(hours / 24)
-  return `${days} 天前`
+  if (hours < 24) return relative.format(-hours, 'hour')
+  return relative.format(-Math.round(hours / 24), 'day')
 }
 
 // 512 B / 3.4 KB / 120 MB / 1.2 GB
@@ -80,22 +85,27 @@ export function formatBytes(bytes: number): string {
     value /= 1024
     unit += 1
   }
-  if (unit === 0) return `${value} B`
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`
+  const digits = unit > 0 && value < 10 ? 1 : 0
+  const number = cached(`number${digits}`, (lang) => new Intl.NumberFormat(lang, {
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  }))
+  return `${number.format(value)} ${units[unit]}`
 }
 
 // what a pending approval asks for, in one line: 要使用 Bash：ls -la
 export function approvalLine(approval: { toolName: string, summary: string }): string {
-  const tool = approval.toolName || '工具'
-  return approval.summary ? `要使用 ${tool}：${approval.summary}` : `要使用 ${tool}`
+  const tool = approval.toolName || t('approval.aTool')
+  return approval.summary ? t('approval.wantsFor', { tool, summary: approval.summary }) : t('approval.wants', { tool })
 }
 
-// time left until a deadline: 8 分鐘 / 不到 1 分鐘; '' once it has passed
+// time left until a deadline: 8 分鐘 / 不到 1 分鐘 (8 minutes / less than a
+// minute); '' once it has passed
 export function formatRemaining(value?: string, now = Date.now()): string {
   const date = parse(value)
   if (!date) return ''
   const seconds = Math.round((date.getTime() - now) / 1000)
   if (seconds <= 0) return ''
-  if (seconds < 60) return '不到 1 分鐘'
-  return `${Math.floor(seconds / 60)} 分鐘`
+  if (seconds < 60) return t('format.underAMinute')
+  return cached('minutes', (lang) => new Intl.NumberFormat(lang, { style: 'unit', unit: 'minute', unitDisplay: 'long' }))
+    .format(Math.floor(seconds / 60))
 }

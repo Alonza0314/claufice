@@ -3,6 +3,7 @@ import Button from '../../components/button/button'
 import Avatar from '../../components/avatar/Avatar'
 import type { Employee } from '../../api'
 import type { EmployeeStatusInfo } from '../../components/employeeStatus/status'
+import { useI18n } from '../../i18n'
 import styles from './manage.module.css'
 
 interface DismissDialogProps {
@@ -16,20 +17,24 @@ interface DismissDialogProps {
 // "解僱": what happens (the session ends, the folder moves to .former, they
 // can come back), with a warning while they are busy or waiting for you.
 export default function DismissDialog({ employee, status, dismissing, onConfirm, onClose }: DismissDialogProps) {
+  const { t } = useI18n()
   let warning = ''
-  if (status.key === 'working') warning = `他正在工作中（${status.detail}），解僱會直接中斷。`
-  else if (status.key === 'waiting') warning = `他在${status.label.startsWith('等你') ? status.label : `等你：${status.label}`}（${status.detail}），解僱後這件事就沒人接手了。`
+  if (status.key === 'working') {
+    warning = t('seat.dismiss.working', { detail: status.detail })
+  } else if (status.key === 'waiting') {
+    warning = t('seat.dismiss.waiting', { status: status.label, detail: status.detail })
+  }
 
   return (
     <Modal
       isOpen
       onClose={dismissing ? () => {} : onClose}
-      title={`解僱 ${employee.name}？`}
+      title={t('seat.dismiss.title', { name: employee.name })}
       kicker="claufice://dismiss"
-      cancelLabel="先不要"
+      cancelLabel={t('seat.dismiss.notNow')}
       actions={(
         <Button variant="danger" onClick={onConfirm} disabled={dismissing}>
-          {dismissing ? '解僱中…' : '確認解僱'}
+          {dismissing ? t('seat.manage.dismissing') : t('seat.dismiss.confirm')}
         </Button>
       )}
     >
@@ -54,15 +59,15 @@ export default function DismissDialog({ employee, status, dismissing, onConfirm,
 
         <ol className={styles.steps}>
           <li>
-            <strong>結束他的 session</strong>
-            {employee.running ? '：claude 會先停下手上的工作，再關掉終端機。' : '：他現在沒在上班，不用結束。'}
+            <strong>{t('seat.dismiss.step1')}</strong>
+            {employee.running ? t('seat.dismiss.step1Running') : t('seat.dismiss.step1Off')}
           </li>
           <li>
-            <strong>資料夾搬走，不刪任何檔案</strong>：
-            <code className={styles.pathLine}>~/office/{employee.id} → ~/office/.former/{employee.id}-&lt;日期時間&gt;</code>
+            <strong>{t('seat.dismiss.step2')}</strong>{t('seat.dismiss.step2Sep')}
+            <code className={styles.pathLine}>~/office/{employee.id} → ~/office/.former/{employee.id}-{t('seat.dismiss.dateTime')}</code>
           </li>
           <li>
-            <strong>之後可以重新聘用</strong>：在「離職員工」裡按「重新聘用」，他會帶著原本的資料夾和對話回來。
+            <strong>{t('seat.dismiss.step3')}</strong>{t('seat.dismiss.step3Text')}
           </li>
         </ol>
       </div>

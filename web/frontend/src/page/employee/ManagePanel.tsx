@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import Button from '../../components/button/button'
 import type { Employee } from '../../api'
 import type { EmployeeStatusInfo } from '../../components/employeeStatus/status'
+import { useI18n } from '../../i18n'
 import styles from './manage.module.css'
 
 // what the seat is doing right now, one at a time
@@ -33,10 +34,12 @@ export default function ManagePanel({
   onStop,
   onDismiss,
 }: ManagePanelProps) {
-  if (!employee) return <p className={styles.note}>讀取中…</p>
+  const { t } = useI18n()
+  if (!employee) return <p className={styles.note}>{t('seat.manage.loading')}</p>
 
   const crashed = !employee.running && status.key === 'error'
   const locked = busy !== null
+  const [dangerBefore, dangerAfter = ''] = t('seat.manage.dangerText').split('{path}')
 
   return (
     <div className={styles.manage}>
@@ -45,42 +48,42 @@ export default function ManagePanel({
           <div className={styles.action}>
             <Button variant="secondary" onClick={onInterrupt} disabled={locked}>
               <StopIcon />
-              {busy === 'interrupt' ? '中斷中…' : '中斷目前工作'}
+              {busy === 'interrupt' ? t('seat.manage.interrupting') : t('seat.manage.interrupt')}
             </Button>
-            <p className={styles.actionHint}>送出 Esc，員工會停下目前的工作</p>
+            <p className={styles.actionHint}>{t('seat.manage.interruptHint')}</p>
           </div>
           <div className={styles.actionPair}>
             <Button variant="secondary" onClick={onRestart} disabled={locked}>
-              {busy === 'restart' ? '重新啟動中…' : '重新啟動'}
+              {busy === 'restart' ? t('seat.manage.restarting') : t('seat.manage.restart')}
             </Button>
             <Button variant="secondary" onClick={onStop} disabled={locked}>
-              {busy === 'stop' ? '下班中…' : '下班'}
+              {busy === 'stop' ? t('seat.manage.stopping') : t('seat.manage.stop')}
             </Button>
           </div>
           <p className={styles.actionHint}>
             {busy === 'stop' || busy === 'restart'
-              ? '正在請 claude 收工，最多約 6 秒…'
-              : '重新啟動會接續同一段對話；下班會結束 session，之後按「上班」接續。'}
+              ? t('seat.manage.stoppingHint')
+              : t('seat.manage.runningHint')}
           </p>
         </div>
       ) : (
         <div className={styles.actions}>
           <p className={styles.note}>
             {crashed
-              ? 'claude 沒有正常下班就結束了。重新上班會在 tmux 裡開啟 claude，接續上一段對話。'
-              : '他現在下班了。上班後會在 tmux 裡開啟 claude，接著上一次的工作階段。'}
+              ? t('seat.manage.crashed')
+              : t('seat.manage.offDuty')}
           </p>
           {startButton}
-          {startBlocked && <p className={styles.actionHint} role="note">{startBlocked}。</p>}
+          {startBlocked && <p className={styles.actionHint} role="note">{t('seat.manage.blocked', { reason: startBlocked })}</p>}
         </div>
       )}
 
       <div className={styles.danger}>
-        <p className={styles.dangerTitle}>危險區</p>
+        <p className={styles.dangerTitle}>{t('seat.manage.danger')}</p>
         <div className={styles.dangerRow}>
-          <p className={styles.dangerText}>解僱會結束他的 session，把資料夾移到 <code>~/office/.former/</code>，之後還能重新聘用。</p>
+          <p className={styles.dangerText}>{dangerBefore}<code>~/office/.former/</code>{dangerAfter}</p>
           <Button variant="danger" onClick={onDismiss} disabled={locked}>
-            {busy === 'dismiss' ? '解僱中…' : '解僱'}
+            {busy === 'dismiss' ? t('seat.manage.dismissing') : t('seat.manage.dismiss')}
           </Button>
         </div>
       </div>

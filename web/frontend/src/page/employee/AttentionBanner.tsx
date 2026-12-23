@@ -2,6 +2,7 @@ import type { Approval, Employee } from '../../api'
 import Avatar from '../../components/avatar/Avatar'
 import ApprovalCard from '../../components/approval/ApprovalCard'
 import { isTerminalPrompt, type EmployeeStatusInfo } from '../../components/employeeStatus/status'
+import { useI18n } from '../../i18n'
 import styles from './employee-page.module.css'
 
 interface AttentionBannerProps {
@@ -19,29 +20,32 @@ interface AttentionBannerProps {
 // approval can be answered right here as well; the terminal shows the same
 // dialog, and whichever answers first wins.
 export default function AttentionBanner({ employee, status, approvals, onShowClaude }: AttentionBannerProps) {
+  const { t } = useI18n()
   const error = status.key === 'error'
   const asking = approvals.length > 0
-  let hint = '在下方終端機回覆他'
-  if (error && !employee.running) hint = '按「重新上班」接續上一段對話'
-  else if (error) hint = '看看終端機裡的錯誤訊息'
-  else if (asking) hint = '在這裡允許或拒絕，或在下方終端機回答'
-  else if (isTerminalPrompt(employee)) hint = '在下方終端機用方向鍵選擇、Enter 確認'
+  let hint = t('seat.banner.hint.reply')
+  if (error && !employee.running) hint = t('seat.banner.hint.startAgain')
+  else if (error) hint = t('seat.banner.hint.error')
+  else if (asking) hint = t('seat.banner.hint.approval')
+  else if (isTerminalPrompt(employee)) hint = t('seat.banner.hint.prompt')
 
   return (
     <section
       className={`${styles.banner} ${error ? styles.bannerError : styles.bannerWaiting}`}
-      aria-label={`${employee.name} 需要你處理`}
+      aria-label={t('seat.banner.label', { name: employee.name })}
     >
       <span className={styles.bannerAvatar}>
         <Avatar status={error ? 'error' : 'waiting'} size={44} />
       </span>
       <div className={styles.bannerText} role="alert">
         <p className={styles.bannerTitle}>
-          <strong>{employee.name}</strong> {asking && !error ? '等你批准' : status.label}
+          <strong>{employee.name}</strong> {asking && !error ? t('seat.banner.approval') : status.label}
         </p>
         <p className={styles.bannerDetail}>
           {asking && !error
-            ? (approvals.length > 1 ? `有 ${approvals.length} 個動作要你批准` : `要使用 ${approvals[0].toolName || '工具'}`)
+            ? (approvals.length > 1
+                ? t('seat.banner.approvals', { count: approvals.length })
+                : t('seat.banner.useTool', { tool: approvals[0].toolName || t('seat.banner.tool') }))
             : status.detail}
         </p>
       </div>
@@ -51,7 +55,7 @@ export default function AttentionBanner({ employee, status, approvals, onShowCla
       </p>
       {onShowClaude && (
         <button type="button" className={styles.bannerSwitch} onClick={onShowClaude}>
-          切到 Claude 分頁
+          {t('seat.banner.showClaude')}
         </button>
       )}
       {asking && (

@@ -162,6 +162,12 @@
   background: rgba(220, 239, 245, 0.12);
 }
 
+/* the language switch (components/languageSwitch); `.inner` wins over its
+   own `.dark .select` */
+.inner .lang select {
+  max-width: 9.5rem;
+}
+
 .quota {
   display: inline-flex;
   align-items: baseline;
@@ -205,5 +211,28 @@
   .middle {
     order: 10;
     flex-basis: 100%;
+  }
+
+  /* only the globe: the select lies over it, invisible, and opens the
+     system's list */
+  .inner .lang {
+    position: relative;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border: 1px solid rgba(220, 239, 245, 0.25);
+    border-radius: 999px;
+  }
+
+  .inner .lang select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    padding: 0;
+    opacity: 0;
+    /* 16px: iOS does not zoom in on focus */
+    font-size: 16px;
   }
 }

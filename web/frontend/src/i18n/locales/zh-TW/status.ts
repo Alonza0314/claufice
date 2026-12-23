@@ -1,0 +1,57 @@
+// namespace "status": every key starts with "status."
+// The employee statuses (components/employeeStatus/status.ts) and what the
+// last hook event means (events.ts). Labels show in pills: keep them short.
+const status = {
+  'status.label.crashed': '意外結束',
+  'status.label.offline': '下班',
+  'status.label.confirmTrust': '等你確認',
+  'status.label.approval': '等你批准',
+  'status.label.answer': '等你回答',
+  'status.label.review': '待查看',
+  'status.label.nextStep': '等你下一步',
+  'status.label.needsYou': '有事找你',
+  'status.label.working': '工作中',
+  'status.label.question': '有問題問你',
+  'status.label.error': '出錯',
+  'status.label.done': '做完了',
+  'status.label.ready': '待命',
+
+  'status.detail.crashed': 'claude 沒有正常下班，按「重新上班」接續',
+  'status.detail.offline': '座位空著',
+  'status.detail.confirmTrust': '第一次上班，請在終端機確認是否信任這個資料夾',
+  'status.detail.approval': '需要你批准一個動作',
+  'status.detail.answer': '有問題要你回答',
+  'status.detail.review': '做完了，你還沒看過結果',
+  'status.detail.nextStep': '做完了，等你交代下一件事',
+  'status.detail.needsYou': '有事要你處理',
+  'status.detail.wantsTool': '要使用 {tool}',
+  'status.detail.wantsToolFor': '要使用 {tool}：{message}',
+  'status.detail.aTool': '工具',
+  'status.detail.denied': '已拒絕，等 claude 回應',
+  'status.detail.allowed': '已批准，繼續工作',
+  'status.detail.pickAnswer': '在終端機選一個答案',
+  'status.detail.usingTool': '正在使用 {tool}',
+  'status.detail.usingATool': '正在使用工具',
+  'status.detail.usedTool': '剛用完 {tool}',
+  'status.detail.working': '正在工作',
+  'status.detail.prompt': '正在處理你的指示',
+  'status.detail.failed': '上一個工作失敗了',
+  'status.detail.waitingNext': '等你下一步',
+  'status.detail.ready': '已就緒',
+
+  'status.event.SessionStart': '剛上線',
+  'status.event.SessionEnd': '結束工作階段',
+  'status.event.UserPromptSubmit': '收到指示',
+  'status.event.PreToolUse': '使用工具中',
+  'status.event.PostToolUse': '用完工具',
+  'status.event.PermissionRequest': '等你批准',
+  'status.event.PermissionDecided': '網頁上已回覆批准',
+  'status.event.Notification': '有事找你',
+  'status.event.Stop': '做完了',
+  'status.event.StopFailure': '出錯了',
+  'status.event.none': '還沒有動靜',
+  // {label}: one of the above, {raw}: the hook event name (and its detail)
+  'status.event.withRaw': '{label}（{raw}）',
+} as const
+
+export default status

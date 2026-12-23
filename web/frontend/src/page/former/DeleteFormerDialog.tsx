@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import Modal from '../../components/modal/modal'
 import Button from '../../components/button/button'
 import type { FormerEmployee } from '../../api'
+import { useI18n } from '../../i18n'
 import styles from './former-page.module.css'
 
 interface DeleteFormerDialogProps {
@@ -14,12 +15,15 @@ interface DeleteFormerDialogProps {
 // "永久刪除": the folder name must be typed to confirm; claude's own
 // conversation records can go too.
 export default function DeleteFormerDialog({ former, onClose, onConfirm }: DeleteFormerDialogProps) {
+  const { t } = useI18n()
   const [typed, setTyped] = useState('')
   const [purge, setPurge] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const matches = typed === former.employeeId
+  const [confirmBefore, confirmAfter = ''] = t('former.purge.confirmLabel').split('{folder}')
+  const [purgeBefore, purgeAfter = ''] = t('former.purge.transcripts').split('{path}')
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -38,13 +42,13 @@ export default function DeleteFormerDialog({ former, onClose, onConfirm }: Delet
     <Modal
       isOpen
       onClose={deleting ? () => {} : onClose}
-      title={`永久刪除 ${former.name}？`}
+      title={t('former.purge.title', { name: former.name })}
       kicker="claufice://purge"
       showFooter={false}
     >
       <form className={styles.dialog} onSubmit={handleSubmit}>
         <p className={styles.dialogText}>
-          這會刪掉他的資料夾和裡面所有檔案，<strong>無法復原</strong>，之後也不能再重新聘用。
+          {t('former.purge.text')}<strong>{t('former.purge.irreversible')}</strong>{t('former.purge.textAfter')}
         </p>
         <code className={styles.dialogPath}>
           <span className={styles.dialogPrompt} aria-hidden="true">$</span>
@@ -53,7 +57,7 @@ export default function DeleteFormerDialog({ former, onClose, onConfirm }: Delet
 
         <div className={styles.confirmField}>
           <label htmlFor="purge-confirm" className={styles.confirmLabel}>
-            輸入資料夾名稱 <code className={styles.confirmName}>{former.employeeId}</code> 確認
+            {confirmBefore}<code className={styles.confirmName}>{former.employeeId}</code>{confirmAfter}
           </label>
           <input
             id="purge-confirm"
@@ -78,17 +82,17 @@ export default function DeleteFormerDialog({ former, onClose, onConfirm }: Delet
             disabled={deleting}
           />
           <span>
-            同時刪除 claude 的對話紀錄（<code>~/.claude/projects/…</code>）
-            <span className={styles.checkHint}>不勾的話，對話紀錄會留在 claude 自己的資料夾裡。</span>
+            {purgeBefore}<code>~/.claude/projects/…</code>{purgeAfter}
+            <span className={styles.checkHint}>{t('former.purge.transcriptsHint')}</span>
           </span>
         </label>
 
         {error && <p className={styles.dialogError} role="alert">{error}</p>}
 
         <div className={styles.dialogActions}>
-          <Button variant="secondary" onClick={onClose} disabled={deleting}>取消</Button>
+          <Button variant="secondary" onClick={onClose} disabled={deleting}>{t('common.cancel')}</Button>
           <Button type="submit" variant="danger" disabled={!matches || deleting}>
-            {deleting ? '刪除中…' : '永久刪除'}
+            {deleting ? t('former.purge.deleting') : t('former.delete')}
           </Button>
         </div>
       </form>

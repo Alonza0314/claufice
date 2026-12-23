@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useI18n } from '../../i18n'
 import styles from '../notifications/toast.module.css'
 
 interface ErrorMessage {
@@ -22,6 +23,7 @@ function SingleError({
   onClose: (id: string) => void
   duration: number
 }) {
+  const { t } = useI18n()
   useEffect(() => {
     const timer = setTimeout(() => {
       onClose(error.id)
@@ -37,7 +39,7 @@ function SingleError({
         type="button"
         className={styles.closeButton}
         onClick={() => onClose(error.id)}
-        aria-label="關閉錯誤訊息"
+        aria-label={t('components.closeError')}
       >
         ×
       </button>

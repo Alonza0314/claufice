@@ -8,6 +8,7 @@ import NotificationContainer from '../../components/notifications/NotificationCo
 import { useNotifications } from '../../hooks/useNotifications'
 import { useNow } from '../../hooks/useNow'
 import { api, extractErrorMessage } from '../../apiClient'
+import { currentLang, useI18n } from '../../i18n'
 import { pollMs, startLimitReason, useOffice } from '../../office/officeContext'
 import HireDialog, { type HireInput } from './HireDialog'
 import SeatMap from './SeatMap'
@@ -18,10 +19,11 @@ import heroUrl from '../../assets/claufice-hero.jpg'
 import styles from './office-page.module.css'
 
 function formatClock(ms: number): string {
-  return new Date(ms).toLocaleTimeString('zh-TW', { hour12: false })
+  return new Date(ms).toLocaleTimeString(currentLang(), { hour12: false })
 }
 
 export default function OfficePage() {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { errors, successes, addError, removeNotification } = useNotifications()
@@ -58,7 +60,7 @@ export default function OfficePage() {
       void refresh()
       navigate(`/employees/${encodeURIComponent(response.data.id)}`)
     } catch (error: unknown) {
-      addError(extractErrorMessage(error, '建立員工失敗'))
+      addError(extractErrorMessage(error, t('office.hire.failed')))
       // the backend may have created the employee but failed to start them:
       // then they are in the list, and the dialog has done its job
       const list = await refresh()
@@ -83,13 +85,13 @@ export default function OfficePage() {
       <TopBar />
 
       <main className={styles.content}>
-        <section className={styles.hero} aria-label="辦公室概況">
+        <section className={styles.hero} aria-label={t('office.overview')}>
           {/* the headline is baked into the left of the image */}
           <figure className={styles.heroVisual}>
             <img
               className={styles.heroImage}
               src={heroUrl}
-              alt="Claude Office：Every session, a teammate."
+              alt={t('office.heroAlt')}
               width={1913}
               height={822}
             />
@@ -107,7 +109,7 @@ export default function OfficePage() {
               <div
                 className={styles.meter}
                 role="meter"
-                aria-label="上班中的員工"
+                aria-label={t('office.onDutyMeter')}
                 aria-valuemin={0}
                 aria-valuemax={total}
                 aria-valuenow={onDuty}
@@ -118,25 +120,25 @@ export default function OfficePage() {
 
             <dl className={styles.statGrid}>
               <div className={styles.stat}>
-                <dt>員工</dt>
+                <dt>{t('office.stat.employees')}</dt>
                 <dd>{show(total)}</dd>
               </div>
               <div className={styles.stat}>
-                <dt><span className={`${styles.statDot} ${styles.dotIdle}`} aria-hidden="true" />上班中</dt>
+                <dt><span className={`${styles.statDot} ${styles.dotIdle}`} aria-hidden="true" />{t('office.stat.onDuty')}</dt>
                 <dd>
                   {show(maxActive > 0 ? active : onDuty)}
-                  {maxActive > 0 && <span className={styles.statLimit}>/ {maxActive} 上限</span>}
+                  {maxActive > 0 && <span className={styles.statLimit}>{t('office.stat.limit', { max: maxActive })}</span>}
                 </dd>
               </div>
               <div className={styles.stat}>
-                <dt><span className={`${styles.statDot} ${styles.dotWorking}`} aria-hidden="true" />工作中</dt>
+                <dt><span className={`${styles.statDot} ${styles.dotWorking}`} aria-hidden="true" />{t('office.stat.working')}</dt>
                 <dd>{show(working)}</dd>
               </div>
               <div className={`${styles.stat} ${needsYou > 0 ? styles.statAlert : ''}`}>
-                <dt><span className={`${styles.statDot} ${styles.dotWaiting}`} aria-hidden="true" />等你處理</dt>
+                <dt><span className={`${styles.statDot} ${styles.dotWaiting}`} aria-hidden="true" />{t('office.stat.needsYou')}</dt>
                 <dd>
                   {show(needsYou)}
-                  {failed > 0 && <span className={styles.statNote}>含 {failed} 個出錯</span>}
+                  {failed > 0 && <span className={styles.statNote}>{t('office.stat.failed', { count: failed })}</span>}
                 </dd>
               </div>
             </dl>
@@ -145,7 +147,9 @@ export default function OfficePage() {
               <span className={styles.syncDot} aria-hidden="true" />
               {syncedAt ? `SYNC ${formatClock(syncedAt)}` : 'SYNCING…'}
               <span className={styles.syncEvery}>
-                {error ? `更新失敗：${error}` : live === 'open' ? '即時更新' : `每 ${pollMs / 1000} 秒更新`}
+                {error
+                  ? t('office.sync.failed', { error })
+                  : live === 'open' ? t('office.sync.live') : t('office.sync.every', { seconds: pollMs / 1000 })}
               </span>
             </p>
           </div>
@@ -153,7 +157,7 @@ export default function OfficePage() {
 
         <div className={styles.board}>
           <div className={`${styles.areaFloor} ${loaded && total === 0 ? styles.areaFloorEmpty : ''}`}>
-            {!loaded && <div className={styles.floorSkeleton} aria-busy="true" aria-label="載入中" />}
+            {!loaded && <div className={styles.floorSkeleton} aria-busy="true" aria-label={t('office.loading')} />}
 
             {loaded && total === 0 && (
               <div className={styles.empty}>
@@ -162,17 +166,14 @@ export default function OfficePage() {
                 </div>
                 <div className={styles.emptyBody}>
                   <p className={styles.kicker}>// 0 SESSIONS</p>
-                  <h3 className={styles.emptyTitle}>辦公室還空著，聘用第一位隊友吧</h3>
-                  <p className={styles.emptyText}>
-                    每位員工都是一個在主機上跑的 claude，有自己的資料夾和終端機。
-                    交代工作、看他動手，需要你決定時他會舉手。
-                  </p>
-                  <ul className={styles.emptyChips} aria-label="每位員工有">
+                  <h3 className={styles.emptyTitle}>{t('office.empty.title')}</h3>
+                  <p className={styles.emptyText}>{t('office.empty.text')}</p>
+                  <ul className={styles.emptyChips} aria-label={t('office.empty.chips')}>
                     <li>tmux session</li>
-                    <li>~/office/&lt;資料夾&gt;</li>
-                    <li>即時狀態</li>
+                    <li>{t('office.empty.chipFolder')}</li>
+                    <li>{t('office.empty.chipStatus')}</li>
                   </ul>
-                  <Button onClick={openHire}>＋ 新增第一位員工</Button>
+                  <Button onClick={openHire}>{t('office.empty.hire')}</Button>
                 </div>
               </div>
             )}

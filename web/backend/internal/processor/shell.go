@@ -84,7 +84,7 @@ func (p *Processor) CreateShell(id string) (*model.ResponseShell, *model.ErrorDe
 	defer p.office.shellMu.Unlock()
 	open := p.Shells(id)
 	if len(open) >= MaxShells {
-		return nil, errDetail(http.StatusConflict, "已經開了 %d 個 shell，先關掉一些", MaxShells)
+		return nil, errDetail(http.StatusConflict, "Already %d shells open: close some first", MaxShells)
 	}
 	n := 1
 	if len(open) > 0 {
