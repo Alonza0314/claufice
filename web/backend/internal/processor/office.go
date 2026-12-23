@@ -57,6 +57,8 @@ type office struct {
 	live *broadcaster
 	// attached counts the open terminals of each employee
 	attached *attachCounter
+	// shellMu serializes opening and ending the employees' shells
+	shellMu *sync.Mutex
 
 	// set by InitOffice
 	home         string
@@ -259,7 +261,7 @@ func (p *Processor) Running(id string) bool {
 }
 
 func (p *Processor) response(e *model.Employee) model.ResponseEmployee {
-	return model.NewResponseEmployee(e, p.Running(e.ID))
+	return model.NewResponseEmployee(e, p.Running(e.ID), p.Shells(e.ID))
 }
 
 func (p *Processor) ListEmployees() (*model.ResponseEmployeeList, *model.ErrorDetail) {

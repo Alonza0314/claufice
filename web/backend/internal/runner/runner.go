@@ -27,6 +27,8 @@ type StartOptions struct {
 type Runner interface {
 	Start(opts StartOptions) error
 	Exists(id string) bool
+	// List gives the names of every session (none when nothing runs)
+	List() ([]string, error)
 	// Stop kills the session (phase 1: tests only)
 	Stop(id string) error
 	// Attach opens a terminal on the session; closing it ends only this

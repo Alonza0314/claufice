@@ -1,9 +1,11 @@
 package internal
 
 import (
+	"backend/internal/processor"
 	"backend/model"
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"github.com/free-ran-ue/util"
 	"github.com/gin-gonic/gin"
@@ -79,7 +81,56 @@ func (b *backend) getEmployeeRoutes() util.Routes {
 			Pattern:     "/employees/:id/terminal",
 			HandlerFunc: withLogging("TerminalSocket", b.OffLog, b.handleTerminalSocket),
 		},
+		{
+			Name:        "CreateShell",
+			Method:      http.MethodPost,
+			Pattern:     "/employees/:id/shells",
+			HandlerFunc: withLogging("CreateShell", b.OffLog, b.handleCreateShell),
+		},
+		{
+			Name:        "ShellSocket",
+			Method:      http.MethodGet,
+			Pattern:     "/employees/:id/shells/:number",
+			HandlerFunc: withLogging("ShellSocket", b.OffLog, b.handleShellSocket),
+		},
+		{
+			Name:        "EndShell",
+			Method:      http.MethodDelete,
+			Pattern:     "/employees/:id/shells/:number",
+			HandlerFunc: withLogging("EndShell", b.OffLog, b.handleEndShell),
+		},
 	}
+}
+
+// shellNumber is the :number of a shell path, or false (after a 404).
+func shellNumber(c *gin.Context) (int, bool) {
+	n, err := strconv.Atoi(c.Param("number"))
+	if err != nil || !processor.ValidShellNumber(n) || strconv.Itoa(n) != c.Param("number") {
+		abortWithError(c, &model.ErrorDetail{HttpStatus: http.StatusNotFound, Detail: "No such shell"})
+		return 0, false
+	}
+	return n, true
+}
+
+func (b *backend) handleCreateShell(c *gin.Context) {
+	shell, errDetail := b.Processor.CreateShell(c.Param("id"))
+	if errDetail != nil {
+		abortWithError(c, errDetail)
+		return
+	}
+	c.JSON(http.StatusCreated, shell)
+}
+
+func (b *backend) handleEndShell(c *gin.Context) {
+	n, ok := shellNumber(c)
+	if !ok {
+		return
+	}
+	if errDetail := b.Processor.EndShell(c.Param("id"), n); errDetail != nil {
+		abortWithError(c, errDetail)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 func (b *backend) handleListEmployees(c *gin.Context) {

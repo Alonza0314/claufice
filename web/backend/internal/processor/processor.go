@@ -65,6 +65,7 @@ func NewProcessor(ie *ProcessorIE) *Processor {
 			approvals: newApprovalStore(),
 			live:      newBroadcaster(),
 			attached:  &attachCounter{n: map[string]int{}},
+			shellMu:   &sync.Mutex{},
 		},
 
 		SystemContext: ie.SystemContext,

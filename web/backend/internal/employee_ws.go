@@ -1,10 +1,12 @@
 package internal
 
 import (
+	"backend/internal/processor"
 	"backend/internal/runner"
 	"backend/model"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -67,6 +69,47 @@ func (b *backend) handleTerminalSocket(c *gin.Context) {
 		_ = conn.Close(websocket.StatusInternalError, "attach failed")
 		return
 	}
+	pumpTerminal(conn, att)
+}
+
+// handleShellSocket attaches a terminal to one of the employee's shells
+// (docs/claude-office/shell.md). Same frames as the claude terminal; a gone
+// shell closes with "session ended", like one that exits. It does not make
+// the employee seen.
+func (b *backend) handleShellSocket(c *gin.Context) {
+	id := c.Param("id")
+	if _, errDetail := b.Processor.Employee(id); errDetail != nil {
+		abortWithError(c, errDetail)
+		return
+	}
+	n, ok := shellNumber(c)
+	if !ok {
+		return
+	}
+	conn, err := acceptWebSocket(c)
+	if err != nil {
+		b.OffLog.Warnf("Shell WebSocket of %s refused: %v", id, err)
+		return
+	}
+	defer func() { _ = conn.CloseNow() }()
+	conn.SetReadLimit(terminalReadLimit)
+
+	att, err := b.Processor.AttachShell(id, n, runner.DefaultCols, runner.DefaultRows)
+	if errors.Is(err, processor.ErrShellGone) {
+		_ = conn.Close(websocket.StatusNormalClosure, closeSessionEnded)
+		return
+	}
+	if err != nil {
+		b.OffLog.Errorf("Failed to attach to shell %d of %s: %v", n, id, err)
+		_ = conn.Close(websocket.StatusInternalError, "attach failed")
+		return
+	}
+	pumpTerminal(conn, att)
+}
+
+// pumpTerminal copies between a terminal WebSocket and an attachment until
+// either ends, then closes the attachment (never the session).
+func pumpTerminal(conn *websocket.Conn, att runner.Attachment) {
 	defer func() { _ = att.Close() }()
 
 	ctx, cancel := context.WithCancel(context.Background())

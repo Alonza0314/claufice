@@ -357,6 +357,10 @@ func (p *Processor) DismissEmployee(id string) (*model.ResponseFormer, *model.Er
 	if errD != nil {
 		return nil, errD
 	}
+	// the shells work in the folder that is about to move
+	if err := p.endShells(id); err != nil {
+		p.OffLog.Warnf("Dismissing %s: failed to end the shells: %v", id, err)
+	}
 
 	now := time.Now()
 	formerID := id + "-" + now.Format(formerTimeLayout)
