@@ -5,9 +5,11 @@ All URIs are relative to *http://localhost*
 |Method | HTTP request | Description|
 |------------- | ------------- | -------------|
 |[**createEmployee**](#createemployee) | **POST** /api/employees | Hire an employee|
+|[**createShell**](#createshell) | **POST** /api/employees/{id}/shells | Open a new shell|
 |[**decideApproval**](#decideapproval) | **POST** /api/approvals/{approvalId} | Allow or deny a pending approval|
 |[**deleteFormer**](#deleteformer) | **DELETE** /api/former/{formerId} | Delete for good|
 |[**dismissEmployee**](#dismissemployee) | **POST** /api/employees/{id}/dismiss | Dismiss|
+|[**endShell**](#endshell) | **DELETE** /api/employees/{id}/shells/{number} | End a shell|
 |[**getEmployee**](#getemployee) | **GET** /api/employees/{id} | One employee|
 |[**getMe**](#getme) | **GET** /api/me | The signed-in account|
 |[**getProfile**](#getprofile) | **GET** /api/employees/{id}/profile | Profile|
@@ -22,6 +24,7 @@ All URIs are relative to *http://localhost*
 |[**refreshSession**](#refreshsession) | **POST** /api/auth/refresh | Renew the session|
 |[**rehireEmployee**](#rehireemployee) | **POST** /api/former/{formerId}/rehire | Rehire|
 |[**restartEmployee**](#restartemployee) | **POST** /api/employees/{id}/restart | Restart|
+|[**shellSocket**](#shellsocket) | **GET** /api/employees/{id}/shells/{number} | One shell (WebSocket)|
 |[**startEmployee**](#startemployee) | **POST** /api/employees/{id}/start | Start work|
 |[**stopEmployee**](#stopemployee) | **POST** /api/employees/{id}/stop | Go off duty|
 |[**terminalSocket**](#terminalsocket) | **GET** /api/employees/{id}/terminal | Web terminal (WebSocket)|
@@ -80,6 +83,62 @@ const { status, data } = await apiInstance.createEmployee(
 |**401** | Not signed in, or the session expired |  -  |
 |**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
 |**409** | The folder or the employee already exists, or office.maxActive is reached |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **createShell**
+> Shell createShell()
+
+Starts a new shell for the employee: the user\'s $SHELL in the employee\'s folder, in a tmux session apart from claude (see docs/claude-office/shell.md). Numbered from 1, the largest open number + 1. At most 10 per employee. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+
+const { status, data } = await apiInstance.createShell(
+    id
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+
+
+### Return type
+
+**Shell**
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**201** | Started |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**409** | The employee already has 10 shells |  -  |
 |**500** | Internal Server Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -252,6 +311,64 @@ const { status, data } = await apiInstance.dismissEmployee(
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 |**200** | OK |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
+|**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **endShell**
+> endShell()
+
+Kills the shell\'s tmux session; 204 also when it is gone.
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+let number: number; //The shell\'s number (default to undefined)
+
+const { status, data } = await apiInstance.endShell(
+    id,
+    number
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+| **number** | [**number**] | The shell\&#39;s number | defaults to undefined|
+
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**204** | Ended (or it was gone) |  -  |
 |**401** | Not signed in, or the session expired |  -  |
 |**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
 |**404** | No such employee |  -  |
@@ -957,6 +1074,63 @@ const { status, data } = await apiInstance.restartEmployee(
 |**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
 |**404** | No such employee |  -  |
 |**500** | Internal Server Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **shellSocket**
+> shellSocket()
+
+Upgrades to a WebSocket attached to the shell. Same frames as the terminal WebSocket. A shell that is gone closes the socket right away with 1000 \"session ended\", as when it exits. The Origin must be this site. Not for the generated client. 
+
+### Example
+
+```typescript
+import {
+    DefaultApi,
+    Configuration
+} from './api';
+
+const configuration = new Configuration();
+const apiInstance = new DefaultApi(configuration);
+
+let id: string; //The employee\'s folder name (default to undefined)
+let number: number; //The shell\'s number (default to undefined)
+
+const { status, data } = await apiInstance.shellSocket(
+    id,
+    number
+);
+```
+
+### Parameters
+
+|Name | Type | Description  | Notes|
+|------------- | ------------- | ------------- | -------------|
+| **id** | [**string**] | The employee\&#39;s folder name | defaults to undefined|
+| **number** | [**number**] | The shell\&#39;s number | defaults to undefined|
+
+
+### Return type
+
+void (empty response body)
+
+### Authorization
+
+[cookieAuth](../README.md#cookieAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+|**101** | Switching Protocols |  -  |
+|**401** | Not signed in, or the session expired |  -  |
+|**403** | Missing or wrong X-CSRF-Token, or (WebSocket) a foreign Origin |  -  |
+|**404** | No such employee |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

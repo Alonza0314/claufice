@@ -17,6 +17,7 @@ Name | Type | Description | Notes
 **running** | **boolean** | Whether the tmux session exists right now | [default to undefined]
 **onDuty** | **boolean** | Whether the employee should be at work: set by start, cleared by stop, dismiss and claude exiting on its own (SessionEnd, reason not \&quot;clear\&quot;). onDuty without running means claude ended unexpectedly; the backend starts every onDuty employee again when it starts.  | [default to undefined]
 **unseen** | **boolean** | Finished (Stop / StopFailure) while no terminal was open, and no terminal opened since  | [default to undefined]
+**shells** | **Array&lt;number&gt;** | The numbers of the employee\&#39;s open shells (see /shells), smallest first | [default to undefined]
 **createdAt** | **string** |  | [default to undefined]
 
 ## Example
@@ -37,6 +38,7 @@ const instance: Employee = {
     running,
     onDuty,
     unseen,
+    shells,
     createdAt,
 };
 ```

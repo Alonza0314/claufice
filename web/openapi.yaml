@@ -534,6 +534,79 @@ paths:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
 
+  /api/employees/{id}/shells:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Open a new shell
+      description: |
+        Starts a new shell for the employee: the user's $SHELL in the
+        employee's folder, in a tmux session apart from claude (see
+        docs/claude-office/shell.md). Numbered from 1, the largest open
+        number + 1. At most 10 per employee.
+      operationId: createShell
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '201':
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shell'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The employee already has 10 shells
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/shells/{number}:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+      - $ref: '#/components/parameters/ShellNumber'
+    get:
+      summary: One shell (WebSocket)
+      description: |
+        Upgrades to a WebSocket attached to the shell. Same frames as the
+        terminal WebSocket. A shell that is gone closes the socket right away
+        with 1000 "session ended", as when it exits. The Origin must be this
+        site. Not for the generated client.
+      operationId: shellSocket
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '101':
+          description: Switching Protocols
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      summary: End a shell
+      description: Kills the shell's tmux session; 204 also when it is gone.
+      operationId: endShell
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '204':
+          description: Ended (or it was gone)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/approvals:
     get:
       summary: Pending approvals
@@ -655,6 +728,15 @@ components:
       schema:
         type: string
         pattern: '^[0-9a-f]{16}$'
+    ShellNumber:
+      name: number
+      in: path
+      required: true
+      description: The shell's number
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 999
     FormerId:
       name: formerId
       in: path
@@ -735,7 +817,7 @@ components:
       enum: [manual, acceptEdits, plan]
     Employee:
       type: object
-      required: [id, name, title, permissionMode, sessionId, lastEvent, lastEventDetail, lastEventMessage, running, onDuty, unseen, createdAt]
+      required: [id, name, title, permissionMode, sessionId, lastEvent, lastEventDetail, lastEventMessage, running, onDuty, unseen, shells, createdAt]
       properties:
         id:
           type: string
@@ -788,6 +870,11 @@ components:
           description: |
             Finished (Stop / StopFailure) while no terminal was open, and no
             terminal opened since
+        shells:
+          type: array
+          description: The numbers of the employee's open shells (see /shells), smallest first
+          items:
+            type: integer
         createdAt:
           type: string
           format: date-time
@@ -805,6 +892,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Employee'
+    Shell:
+      type: object
+      required: [number]
+      properties:
+        number:
+          type: integer
     Approval:
       type: object
       required: [id, employeeId, employeeName, toolName, summary, toolInput, createdAt, expiresAt]
