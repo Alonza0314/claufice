@@ -175,10 +175,7 @@
   animation: cf-fade-up 0.5s var(--ease-out) 0.05s both;
 }
 
-.stage > * {
-  flex: 1;
-  min-height: 0;
-}
+/* the tab bar, then the tab panels (terminal.module.css) */
 
 /* --- needs you: the banner above the terminal --- */
 
@@ -480,5 +477,29 @@
 
   .infoSummary {
     padding: 0.45rem 0.75rem;
+  }
+}
+
+/* the Shell tab is on screen: back to the Claude terminal to answer */
+.bannerSwitch {
+  flex: none;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bannerSwitch:hover {
+  background: color-mix(in srgb, var(--c) 22%, var(--color-surface));
+}
+
+@media (max-width: 640px) {
+  .bannerSwitch {
+    flex: 1 1 100%;
   }
 }

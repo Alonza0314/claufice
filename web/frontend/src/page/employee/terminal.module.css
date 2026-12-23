@@ -151,3 +151,164 @@
     padding: 0.4rem 0.2rem 0.2rem 0.4rem;
   }
 }
+
+/* --- the 「Claude」「Shell N」… tabs above the terminal --- */
+
+.tabBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.55rem 0.75rem 0;
+}
+
+/* many shells: the tabs scroll sideways, 「＋」 stays in view */
+.tabList {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-radius: 999px;
+  background: var(--color-primary-light);
+  border: 1px solid var(--color-border);
+}
+
+.tabItem {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out);
+}
+
+.tabItem:hover:not(.tabSelected) {
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.tabSelected {
+  color: #fff;
+  background: var(--gradient-dark);
+  box-shadow: 0 4px 12px -6px rgba(35, 63, 73, 0.7);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.9rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* a shell tab: less room on the right, the × sits there */
+.tabItem:has(.tabClose) .tab {
+  padding-right: 0.25rem;
+}
+
+.tabEnded {
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+.tabClose {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-right: 0.3rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.tabClose:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--color-status-error) 70%, transparent);
+  color: #fff;
+}
+
+.tabAdd {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out);
+}
+
+.tabAdd:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.tabAdd:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tabNote {
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* fills the stage under the tab bar; the hidden one keeps its terminal */
+.tabPanel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tabPanel[hidden] {
+  display: none;
+}
+
+.tabPanel > * {
+  flex: 1;
+}
+
+@media (max-width: 640px) {
+  .tabBar {
+    padding: 0.4rem 0.4rem 0;
+  }
+
+  .tab {
+    padding: 0.3rem 0.7rem;
+  }
+
+  /* the limit is still said by the disabled 「＋」 (title, label) */
+  .tabNote {
+    display: none;
+  }
+}

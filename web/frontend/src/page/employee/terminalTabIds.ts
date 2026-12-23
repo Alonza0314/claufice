@@ -1,0 +1,11 @@
+// a terminal tab: claude's, or one of the employee's shells by number
+export type TerminalTab = 'claude' | number
+
+// the ids that tie each terminal tab to its panel (aria-controls / aria-labelledby)
+export function tabId(idBase: string, tab: TerminalTab) {
+  return `${idBase}-tab-${tab}`
+}
+
+export function panelId(idBase: string, tab: TerminalTab) {
+  return `${idBase}-panel-${tab}`
+}
