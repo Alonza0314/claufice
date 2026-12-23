@@ -35,10 +35,9 @@ Edit [config.yaml](../config.yaml) before the first run: the sign-in, `jwt.secre
 | Build backend + frontend (into `build/`) | `make` |
 | Backend only / frontend only | `make backend` / `make frontend` |
 | Run | `make run` (serves on `backend.port` in `config.yaml`) |
-| Regenerate the API client | `make openapi` (needs Docker) |
+| Regenerate the API client | `make openapi` (runs openapi-generator in Docker) |
 | Go modules | `make tidy` |
 | Lint the backend | `make lint` |
-| Docker image | `make docker` |
 | Remove `build/` and the database | `make clean` |
 
 Files embedded with `//go:embed` under `web/backend` trigger a rebuild like `.go` files do.
@@ -70,7 +69,7 @@ Vite proxies `/api` (WebSockets included) to `VITE_DEV_API_TARGET`, default `htt
 | `web/frontend/src/office/` | The shared office watcher: polling, who needs you, notifications |
 | `web/frontend/src/page/<name>/` | One folder per page: `office`, `employee` (the seat), `former`, `login` |
 | `web/frontend/src/components/` | Shared components (top bar, avatar, status pill, modal, toasts, ...) |
-| `config.yaml` / `docker/config.yaml` | Host / Docker config, kept in sync with `web/backend/config/config.go` |
+| `config.yaml` | The config for running from source, kept in sync with `web/backend/config/config.go` |
 | `docs/` | These documents; `docs/claude-office/` holds the spec and phase notes |
 
 ## Adding an API
@@ -98,7 +97,7 @@ CI (`.github/workflows/`) runs the Go build and tests, golangci-lint, the fronte
 
 | Task | Command (in `web/frontend`) |
 | - | - |
-| Install exactly what is locked | `pnpm install --frozen-lockfile` (what `make`, the Dockerfile and CI run) |
+| Install exactly what is locked | `pnpm install --frozen-lockfile` (what `make` and CI run) |
 | Add / upgrade a dependency | `pnpm add <name>@<version>` (`-D` for build tools), then commit `package.json` and `pnpm-lock.yaml` together |
 | Why is a package here | `pnpm why <name>` |
 

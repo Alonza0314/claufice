@@ -54,7 +54,7 @@ Start the office, then open `http://localhost:8889`, sign in, and hire your firs
 | - | - |
 | [Using the office](./docs/usage.md) | Hiring, the seat, statuses and notifications, managing and dismissing employees |
 | [Configuration](./docs/configuration.md) | Every field of `config.yaml` |
-| [Deployment](./docs/deployment.md) | Running it, the service layout, remote access, Docker |
+| [Deployment](./docs/deployment.md) | Running it, the service layout, remote access |
 | [Security](./docs/security.md) | What the office can do on your machine, and how sign-in is protected |
 | [Development](./docs/development.md) | Building, the project layout, adding an API, tests and dependencies |
 

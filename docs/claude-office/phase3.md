@@ -116,7 +116,7 @@ hooks 設定檔多一個 `PermissionRequest`，和其他事件分開：
 
 ## 同時上班上限（B7）
 
-設定 `office.maxActive`（整數，0 是不限制，預設 0）。`config/config.go`、`config.yaml`、`docker/config.yaml` 都要加。
+設定 `office.maxActive`（整數，0 是不限制，預設 0）。`config/config.go`、`config.yaml` 都要加。
 
 - 新增員工、上班、重新聘用時，如果正在跑的 session 數（不含自己）已經 ≥ `maxActive`，回 409「同時上班的人數已達上限（N 人）」。新增員工在建立資料夾**之前**檢查。重新啟動不受限（自己本來就在跑）；重新聘用超過上限時仍算聘用成功、不上班，回 409 和訊息，同第 2 階段上班失敗的處理。
 - 開機恢復依建立時間先後恢復，到上限為止；其餘的設 `onDuty=false`，記一筆活動 `stopped`（detail `maxActive`），log 一行。

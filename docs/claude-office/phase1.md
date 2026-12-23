@@ -6,7 +6,7 @@
 
 範圍：B1、B2、C1–C4、D2（輪詢版）、D5（通知）、E2，加上最簡版的 A1（新增）、D1（列表）、E4（資料夾名稱檢查）。下班、解僱、重新聘用、開機恢復、即時狀態等留到第 2、3 階段。
 
-## 設定（`config/config.go`、`config.yaml`、`docker/config.yaml`）
+## 設定（`config/config.go`、`config.yaml`）
 
 ```yaml
 backend:
