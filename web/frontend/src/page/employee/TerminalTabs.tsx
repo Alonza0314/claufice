@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { panelId, tabId, type TerminalTab } from './terminalTabIds'
+import { useI18n } from '../../i18n'
 import styles from './terminal.module.css'
 
 interface TerminalTabsProps {
@@ -23,6 +24,7 @@ interface TerminalTabsProps {
 // The 「Claude」「Shell N」… tabs above the seat's terminal (WAI-ARIA tabs,
 // activated on arrow keys, Home and End; Delete closes a shell tab), then 「＋」.
 export default function TerminalTabs({ idBase, current, shells, ended, onSelect, onClose, onAdd, adding, addBlocked }: TerminalTabsProps) {
+  const { t } = useI18n()
   const refs = useRef(new Map<TerminalTab, HTMLButtonElement>())
   const tabs: TerminalTab[] = ['claude', ...shells]
 
@@ -56,7 +58,7 @@ export default function TerminalTabs({ idBase, current, shells, ended, onSelect,
 
   return (
     <div className={styles.tabBar}>
-      <div className={styles.tabList} role="tablist" aria-label="終端機" onKeyDown={handleKey}>
+      <div className={styles.tabList} role="tablist" aria-label={t('seat.tabs.label')} onKeyDown={handleKey}>
         {tabs.map((tab) => {
           const selected = tab === current
           const isShell = tab !== 'claude'
@@ -78,15 +80,15 @@ export default function TerminalTabs({ idBase, current, shells, ended, onSelect,
                 onClick={(event) => onSelect(tab, event.detail > 0 ? 'pointer' : 'keyboard')}
               >
                 {label}
-                {isEnded && <span className={styles.tabEnded}>（已結束）</span>}
+                {isEnded && <span className={styles.tabEnded}>{t('seat.tabs.ended')}</span>}
               </button>
               {isShell && (
                 <button
                   type="button"
                   className={styles.tabClose}
                   tabIndex={-1}
-                  aria-label={isEnded ? `關閉 ${label} 分頁` : `結束 ${label}`}
-                  title={isEnded ? '關閉分頁' : '結束這個 shell'}
+                  aria-label={isEnded ? t('seat.tabs.closeLabel', { tab: label }) : t('seat.tabs.endLabel', { tab: label })}
+                  title={isEnded ? t('seat.tabs.closeTitle') : t('seat.tabs.endTitle')}
                   onClick={() => onClose(tab)}
                 >
                   ×
@@ -101,8 +103,8 @@ export default function TerminalTabs({ idBase, current, shells, ended, onSelect,
         className={styles.tabAdd}
         onClick={onAdd}
         disabled={adding || addBlocked !== ''}
-        aria-label={addBlocked ? `開新的 shell（${addBlocked}）` : '開新的 shell'}
-        title={addBlocked || '開新的 shell'}
+        aria-label={addBlocked ? t('seat.tabs.addBlocked', { reason: addBlocked }) : t('seat.tabs.add')}
+        title={addBlocked || t('seat.tabs.add')}
       >
         {adding ? '…' : '＋'}
       </button>

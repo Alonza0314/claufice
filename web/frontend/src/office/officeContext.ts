@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { ActivityEvent, Approval, ApprovalDecisionDecisionEnum, Employee } from '../api'
 import type { SocketState } from '../ws/reconnectingSocket'
+import { t } from '../i18n'
 
 // how often the office watcher reads the team: often while the live channel
 // (/api/live) is down, rarely while it is up (it says when anything changes;
@@ -76,5 +77,5 @@ export function useOffice(): OfficeState {
 // is reached. `self` running already doesn't count (restart is not limited).
 export function startLimitReason(maxActive: number, active: number, selfRunning = false): string {
   if (maxActive <= 0 || selfRunning || active < maxActive) return ''
-  return `同時上班的人數已達上限（${maxActive} 人），先讓其他人下班`
+  return t('notify.startLimit', { n: maxActive })
 }

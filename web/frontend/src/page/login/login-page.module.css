@@ -106,6 +106,19 @@
   animation: cf-fade-up 0.6s var(--ease-out) 0.1s both;
 }
 
+/* the language switch, in the card's top-right corner (the kicker is on
+   the left) */
+.lang {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 1;
+}
+
+.lang select {
+  max-width: 9rem;
+}
+
 /* a lit top edge */
 .card::before {
   content: '';

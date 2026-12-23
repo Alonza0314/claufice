@@ -1,4 +1,5 @@
 import type { Employee } from '../../api'
+import { t, type MessageKey } from '../../i18n'
 
 // The six statuses an employee shows, derived from whether their tmux
 // session runs (and whether they should be at work: onDuty) and the last claude hook event the backend stored (with its
@@ -23,9 +24,15 @@ export interface EmployeeStatusInfo {
 export type StatusFields = Pick<Employee, 'running' | 'onDuty' | 'lastEvent' | 'lastEventDetail' | 'lastEventMessage'>
   & Partial<Pick<Employee, 'unseen'>>
 
-function make(key: StatusKey, label: string, detail: string): EmployeeStatusInfo {
-  return { key, label, detail, attention: key === 'waiting' || key === 'error' }
+type Label = 'crashed' | 'offline' | 'confirmTrust' | 'approval' | 'answer' | 'review' | 'nextStep'
+  | 'needsYou' | 'working' | 'question' | 'error' | 'done' | 'ready'
+
+// label and detail are translated now (at call time), not at module load
+function make(key: StatusKey, label: Label, detail: string): EmployeeStatusInfo {
+  return { key, label: t(`status.label.${label}`), detail, attention: key === 'waiting' || key === 'error' }
 }
+
+const d = (name: string, params?: Record<string, string>) => t(`status.detail.${name}` as MessageKey, params)
 
 export function deriveStatus(employee: StatusFields): EmployeeStatusInfo {
   const { running, lastEvent } = employee
@@ -34,46 +41,49 @@ export function deriveStatus(employee: StatusFields): EmployeeStatusInfo {
   const unseen = employee.unseen ?? false
   if (!running) {
     // should be at work but the session is gone: claude ended on its own
-    if (employee.onDuty) return make('error', '意外結束', 'claude 沒有正常下班，按「重新上班」接續')
-    return make('offline', '下班', '座位空著')
+    if (employee.onDuty) return make('error', 'crashed', d('crashed'))
+    return make('offline', 'offline', d('offline'))
   }
 
   switch (lastEvent) {
     case '':
       // running but no hook yet: claude is asking whether to trust the
       // folder (answered in the terminal)
-      return make('waiting', '等你確認', '第一次上班，請在終端機確認是否信任這個資料夾')
+      return make('waiting', 'confirmTrust', d('confirmTrust'))
     case 'Notification':
+      // the message is claude's own (English) text: shown as it is
       switch (detail) {
         case 'permission_prompt':
-          return make('waiting', '等你批准', message || '需要你批准一個動作')
+          return make('waiting', 'approval', message || d('approval'))
         case 'elicitation_dialog':
-          return make('waiting', '等你回答', message || '有問題要你回答')
+          return make('waiting', 'answer', message || d('answer'))
         case 'idle_prompt':
-          if (unseen) return make('review', '待查看', '做完了，你還沒看過結果')
-          return make('idle', '等你下一步', message || '做完了，等你交代下一件事')
+          if (unseen) return make('review', 'review', d('review'))
+          return make('idle', 'nextStep', message || d('nextStep'))
         default:
-          return make('waiting', '有事找你', message || '有事要你處理')
+          return make('waiting', 'needsYou', message || d('needsYou'))
       }
-    case 'PermissionRequest':
+    case 'PermissionRequest': {
       // answered on the web (快速批准) or in the terminal, whichever first
-      return make('waiting', '等你批准', `要使用 ${detail || '工具'}${message ? `：${message}` : ''}`)
+      const tool = detail || d('aTool')
+      return make('waiting', 'approval', message ? d('wantsToolFor', { tool, message }) : d('wantsTool', { tool }))
+    }
     case 'PermissionDecided':
-      return make('working', '工作中', detail === 'deny' ? '已拒絕，等 claude 回應' : '已批准，繼續工作')
+      return make('working', 'working', detail === 'deny' ? d('denied') : d('allowed'))
     case 'PreToolUse':
-      if (detail === 'AskUserQuestion') return make('waiting', '有問題問你', '在終端機選一個答案')
-      return make('working', '工作中', detail ? `正在使用 ${detail}` : '正在使用工具')
+      if (detail === 'AskUserQuestion') return make('waiting', 'question', d('pickAnswer'))
+      return make('working', 'working', detail ? d('usingTool', { tool: detail }) : d('usingATool'))
     case 'PostToolUse':
-      return make('working', '工作中', detail ? `剛用完 ${detail}` : '正在工作')
+      return make('working', 'working', detail ? d('usedTool', { tool: detail }) : d('working'))
     case 'UserPromptSubmit':
-      return make('working', '工作中', '正在處理你的指示')
+      return make('working', 'working', d('prompt'))
     case 'StopFailure':
-      return make('error', '出錯', '上一個工作失敗了')
+      return make('error', 'error', d('failed'))
     case 'Stop':
-      if (unseen) return make('review', '待查看', '做完了，你還沒看過結果')
-      return make('idle', '做完了', '等你下一步')
+      if (unseen) return make('review', 'review', d('review'))
+      return make('idle', 'done', d('waitingNext'))
     default:
-      return make('idle', '待命', '已就緒')
+      return make('idle', 'ready', d('ready'))
   }
 }
 

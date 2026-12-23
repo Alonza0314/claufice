@@ -49,6 +49,11 @@
   font-size: 0.85rem;
 }
 
+/* English labels (PERMISSIONS, LAST ACTIVITY) need a wider column */
+.field:lang(en) {
+  grid-template-columns: 6.5rem 1fr;
+}
+
 .field dt {
   font-family: var(--font-mono);
   font-size: 0.7rem;

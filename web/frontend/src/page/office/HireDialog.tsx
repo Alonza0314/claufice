@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import Modal from '../../components/modal/modal'
 import Button from '../../components/button/button'
 import { PermissionMode } from '../../api'
-import { permissionOptions } from '../../lib/employeeFormat'
+import { useI18n } from '../../i18n'
+import { permissionModeHint, permissionModeLabel, permissionModes } from './permissionModes'
 import styles from './hire-dialog.module.css'
 
 // same rule as the backend: the folder name is also the tmux session name
@@ -43,6 +44,7 @@ interface HireDialogProps {
 
 // The "新增員工" dialog. Mount it only while open, so it starts empty.
 export default function HireDialog({ onClose, onSubmit, limitReason = '' }: HireDialogProps) {
+  const { t } = useI18n()
   const [name, setName] = useState('')
   const [folder, setFolder] = useState('')
   // once the folder is typed by hand, the name no longer fills it
@@ -71,20 +73,20 @@ export default function HireDialog({ onClose, onSubmit, limitReason = '' }: Hire
   }
 
   return (
-    <Modal isOpen onClose={onClose} title="新增員工" kicker="claufice://hire" showFooter={false} width="lg">
+    <Modal isOpen onClose={onClose} title={t('office.hire.title')} kicker="claufice://hire" showFooter={false} width="lg">
       <form className={styles.form} onSubmit={handleSubmit}>
         <p className={styles.intro}>
-          每位員工是一個在主機上跑的 claude，在自己的資料夾裡工作。建立後會直接打開他的座位。
+          {t('office.hire.intro')}
         </p>
 
         <div className={styles.field}>
-          <label className={styles.label} htmlFor="employee-name">名字</label>
+          <label className={styles.label} htmlFor="employee-name">{t('office.hire.name')}</label>
           <input
             id="employee-name"
             className={styles.input}
             value={name}
             maxLength={40}
-            placeholder="例如：Ada、前端小幫手"
+            placeholder={t('office.hire.namePlaceholder')}
             autoComplete="off"
             onChange={(event) => handleNameChange(event.target.value)}
             autoFocus
@@ -93,7 +95,7 @@ export default function HireDialog({ onClose, onSubmit, limitReason = '' }: Hire
         </div>
 
         <div className={styles.field}>
-          <label className={styles.label} htmlFor="employee-folder">資料夾名稱</label>
+          <label className={styles.label} htmlFor="employee-folder">{t('office.hire.folder')}</label>
           <input
             id="employee-folder"
             className={`${styles.input} ${styles.mono} ${folderInvalid ? styles.inputInvalid : ''} ${folderValid ? styles.inputValid : ''}`}
@@ -114,33 +116,33 @@ export default function HireDialog({ onClose, onSubmit, limitReason = '' }: Hire
           />
           <p id="employee-folder-hint" className={folderInvalid ? styles.hintError : styles.hint}>
             {folderInvalid && <span aria-hidden="true">✕ </span>}
-            只能用小寫英文、數字、連字號（第一個字不能是連字號，最多 40 字）
+            {t('office.hire.folderHint')}
           </p>
           <p id="employee-folder-path" className={styles.path}>
             <span className={styles.pathPrompt} aria-hidden="true">$</span>
             <span className={styles.pathText}>
-              ~/office/<span className={folder ? styles.pathFolder : styles.pathPlaceholder}>{folder || '<資料夾>'}</span>
+              ~/office/<span className={folder ? styles.pathFolder : styles.pathPlaceholder}>{folder || t('office.hire.folderPlaceholder')}</span>
             </span>
             {folderValid && <span className={styles.pathOk}>OK</span>}
           </p>
         </div>
 
         <fieldset className={styles.fieldset}>
-          <legend className={styles.label}>權限</legend>
+          <legend className={styles.label}>{t('office.hire.permission')}</legend>
           <div className={styles.modes}>
-            {permissionOptions.map((option) => (
-              <label key={option.value} className={styles.mode}>
+            {permissionModes.map((mode) => (
+              <label key={mode} className={styles.mode}>
                 <input
                   type="radio"
                   name="permissionMode"
-                  value={option.value}
-                  checked={permissionMode === option.value}
-                  onChange={() => setPermissionMode(option.value)}
+                  value={mode}
+                  checked={permissionMode === mode}
+                  onChange={() => setPermissionMode(mode)}
                   className={styles.modeInput}
                 />
-                <span className={styles.modeCode}>{modeCodes[option.value]}</span>
-                <span className={styles.modeLabel}>{option.label}</span>
-                <span className={styles.modeHint}>{option.hint}</span>
+                <span className={styles.modeCode}>{modeCodes[mode]}</span>
+                <span className={styles.modeLabel}>{permissionModeLabel(mode)}</span>
+                <span className={styles.modeHint}>{permissionModeHint(mode)}</span>
               </label>
             ))}
           </div>
@@ -149,14 +151,14 @@ export default function HireDialog({ onClose, onSubmit, limitReason = '' }: Hire
         {limitReason && (
           <p className={styles.limit} role="alert">
             <span className={styles.limitMark} aria-hidden="true">!</span>
-            {limitReason}，才能建立新員工（建立後會直接上班）。
+            {t('office.hire.limit', { reason: limitReason })}
           </p>
         )}
 
         <div className={styles.actions}>
-          <Button variant="secondary" onClick={onClose}>取消</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" disabled={creating || !nameTrimmed || !folderValid || limitReason !== ''}>
-            {creating ? '建立中…' : '建立並開始上班'}
+            {creating ? t('office.hire.creating') : t('office.hire.submit')}
           </Button>
         </div>
       </form>

@@ -12,6 +12,7 @@ import {
   type DesktopPermission,
 } from '../../office/attention'
 import { formatFull, formatRelative } from '../../lib/employeeFormat'
+import { useI18n } from '../../i18n'
 import styles from './bell.module.css'
 
 // The bell in the top bar: how many things wait for you, the pending
@@ -20,6 +21,7 @@ import styles from './bell.module.css'
 // permission from a click, so it lives here).
 export default function AttentionBell() {
   const { queue, syncedAt } = useOffice()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [permission, setPermission] = useState<DesktopPermission>(desktopPermission)
@@ -73,7 +75,7 @@ export default function AttentionBell() {
   const others = queue.flatMap((item) => (item.kind === 'employee' ? [item.employee] : []))
   const onlyErrors = count > 0 && approvals.length === 0
     && others.every((employee) => deriveStatus(employee).key === 'error')
-  const label = count > 0 ? `需要你處理：${count} 位` : '需要你處理：沒有'
+  const label = count > 0 ? t('topbar.bell.count', { count }) : t('topbar.bell.none')
 
   return (
     <div className={styles.root} ref={rootRef}>
@@ -95,14 +97,14 @@ export default function AttentionBell() {
       </button>
 
       {open && (
-        <div id={panelId} className={styles.panel} role="dialog" aria-label="需要你處理">
+        <div id={panelId} className={styles.panel} role="dialog" aria-label={t('topbar.bell.title')}>
           <div className={styles.head}>
-            <h2 className={styles.title}>需要你處理</h2>
+            <h2 className={styles.title}>{t('topbar.bell.title')}</h2>
             <span className={styles.count}>{count}</span>
           </div>
 
           {count === 0 ? (
-            <p className={styles.empty}>目前沒有人在等你。</p>
+            <p className={styles.empty}>{t('topbar.bell.empty')}</p>
           ) : (
             <ul className={styles.list}>
               {approvals.map((item) => (
@@ -142,31 +144,31 @@ export default function AttentionBell() {
           <div className={styles.desktop}>
             {permission === 'unsupported' && (
               <p className={styles.hint}>
-                桌面通知需要 https 或 localhost。現在只會在這個分頁裡提醒你。
+                {t('topbar.bell.unsupported')}
               </p>
             )}
             {permission === 'denied' && (
               <p className={styles.hint}>
-                桌面通知被瀏覽器封鎖了。要開啟：點網址列左邊的網站資訊圖示，把「通知」改成「允許」，再重新整理頁面。
+                {t('topbar.bell.denied')}
               </p>
             )}
             {permission === 'granted' && (
               <p className={styles.on}>
                 <span className={styles.onDot} aria-hidden="true" />
-                桌面通知已開啟：分頁在背景或你在別頁時也會提醒你
+                {t('topbar.bell.granted')}
               </p>
             )}
             {permission === 'default' && !dismissed && (
               <>
-                <p className={styles.hint}>分頁在背景時也想被提醒？開啟桌面通知，有人等你就會跳出來。</p>
+                <p className={styles.hint}>{t('topbar.bell.offer')}</p>
                 <div className={styles.actions}>
-                  <button type="button" className={styles.enable} onClick={enableDesktop}>開啟桌面通知</button>
-                  <button type="button" className={styles.skip} onClick={skipDesktop}>不用了</button>
+                  <button type="button" className={styles.enable} onClick={enableDesktop}>{t('topbar.bell.enable')}</button>
+                  <button type="button" className={styles.skip} onClick={skipDesktop}>{t('topbar.bell.skip')}</button>
                 </div>
               </>
             )}
             {permission === 'default' && dismissed && (
-              <button type="button" className={styles.skip} onClick={enableDesktop}>開啟桌面通知</button>
+              <button type="button" className={styles.skip} onClick={enableDesktop}>{t('topbar.bell.enable')}</button>
             )}
           </div>
         </div>

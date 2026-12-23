@@ -6,6 +6,7 @@ import { deriveStatus } from '../../components/employeeStatus/status'
 import type { QueueItem } from '../../office/officeContext'
 import { seatPath } from '../../office/attention'
 import { formatFull, formatRelative } from '../../lib/employeeFormat'
+import { useI18n } from '../../i18n'
 import styles from './panels.module.css'
 
 interface WaitingPanelProps {
@@ -17,19 +18,20 @@ interface WaitingPanelProps {
 // 「等你處理」(D3): pending approvals, answered right here (D4), and the
 // other employees who need you, longest waiting first.
 export default function WaitingPanel({ queue, loading, now }: WaitingPanelProps) {
+  const { t } = useI18n()
   return (
     <section className={styles.panel} aria-labelledby="waiting-title">
       <div className={styles.head}>
-        <h2 id="waiting-title" className={styles.title}>等你處理</h2>
+        <h2 id="waiting-title" className={styles.title}>{t('office.waiting.title')}</h2>
         {!loading && <span className={`${styles.count} ${queue.length > 0 ? styles.countAlert : ''}`}>{queue.length}</span>}
       </div>
 
       {loading ? (
-        <div className={styles.skeleton} aria-busy="true" aria-label="載入中" />
+        <div className={styles.skeleton} aria-busy="true" aria-label={t('office.loading')} />
       ) : queue.length === 0 ? (
         <p className={styles.empty}>
           <span className={styles.okDot} aria-hidden="true" />
-          目前沒有人在等你
+          {t('office.waiting.none')}
         </p>
       ) : (
         <ul className={styles.queue}>
@@ -47,6 +49,7 @@ export default function WaitingPanel({ queue, loading, now }: WaitingPanelProps)
 }
 
 function WaitingPerson({ employee, since, now }: { employee: Employee, since: number, now: number }) {
+  const { t } = useI18n()
   const status = deriveStatus(employee)
   const at = since ? new Date(since).toISOString() : ''
   return (
@@ -63,7 +66,7 @@ function WaitingPerson({ employee, since, now }: { employee: Employee, since: nu
             <time className={styles.time} dateTime={at} title={formatFull(at)}>{formatRelative(at, now)}</time>
           )}
           <Link to={seatPath(employee.id)} className={styles.go}>
-            前往處理 <span aria-hidden="true">→</span>
+            {t('office.waiting.go')} <span aria-hidden="true">→</span>
           </Link>
         </div>
       </div>

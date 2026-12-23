@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { Configuration, DefaultApi } from './api'
 import { csrfToken, forgetSession, hasSession } from './auth/session'
+import { translateServerMessage } from './lib/serverMessage'
 
 // apiBaseUrl is where the backend's API lives. The backend serves this page
 // too, so by default it is the page's own origin (any port, http or https,
@@ -73,6 +74,8 @@ export const api = new DefaultApi(new Configuration({
   basePath: apiBasePath,
 }), apiBasePath, axiosInstance)
 
+// extractErrorMessage is the backend's {message} of a failed call, in the UI
+// language (lib/serverMessage.ts), or `fallback` when there is none.
 export function extractErrorMessage(error: unknown, fallback: string): string {
   const message =
     typeof error === 'object' &&
@@ -82,5 +85,5 @@ export function extractErrorMessage(error: unknown, fallback: string): string {
       ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
       : undefined
 
-  return message || fallback
+  return message ? translateServerMessage(message) : fallback
 }

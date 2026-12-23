@@ -3,6 +3,8 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { api } from '../../apiClient'
 import { forgetSession } from '../../auth/session'
 import AttentionBell from './AttentionBell'
+import LanguageSwitch from '../languageSwitch/LanguageSwitch'
+import { useI18n } from '../../i18n'
 import { useOffice } from '../../office/officeContext'
 import styles from './topbar.module.css'
 
@@ -11,6 +13,7 @@ import styles from './topbar.module.css'
 // needs you, the account and sign-out. `children` go in the middle (e.g. a page's breadcrumb).
 export default function TopBar({ children }: { children?: React.ReactNode }) {
   const navigate = useNavigate()
+  const { t } = useI18n()
   const [username, setUsername] = useState('')
   const { maxActive, active, loading } = useOffice()
   const full = maxActive > 0 && active >= maxActive
@@ -44,7 +47,7 @@ export default function TopBar({ children }: { children?: React.ReactNode }) {
   return (
     <header className={styles.bar}>
       <div className={styles.inner}>
-        <Link to="/" className={styles.brand} aria-label="Claude Office 辦公室">
+        <Link to="/" className={styles.brand} aria-label={t('topbar.home')}>
           <img src="/favicon.svg" alt="" width={34} height={34} className={styles.logo} />
           <span className={styles.brandText}>
             <span className={styles.brandName}>Claude Office</span>
@@ -52,12 +55,12 @@ export default function TopBar({ children }: { children?: React.ReactNode }) {
           </span>
         </Link>
 
-        <nav className={styles.nav} aria-label="主要">
+        <nav className={styles.nav} aria-label={t('topbar.nav')}>
           <NavLink to="/" end className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
-            辦公室
+            {t('topbar.office')}
           </NavLink>
           <NavLink to="/former" className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
-            離職員工
+            {t('topbar.former')}
           </NavLink>
         </nav>
 
@@ -67,23 +70,24 @@ export default function TopBar({ children }: { children?: React.ReactNode }) {
           {!loading && maxActive > 0 && (
             <span
               className={`${styles.quota} ${full ? styles.quotaFull : ''}`}
-              title={full ? '同時上班的人數已達上限' : '同時上班的人數（設定 office.maxActive）'}
+              title={full ? t('topbar.quotaFull') : t('topbar.quotaHint')}
             >
-              上班中 <strong>{active} / {maxActive}</strong>
+              {t('topbar.atWork')} <strong>{active} / {maxActive}</strong>
             </span>
           )}
           <Link to="/?hire=1" className={styles.hire}>
-            <span aria-hidden="true">＋</span> 新增員工
+            <span aria-hidden="true">＋</span> {t('topbar.hire')}
           </Link>
           <AttentionBell />
+          <LanguageSwitch tone="dark" className={styles.lang} />
           {username && (
-            <span className={styles.user} title="登入的帳號">
+            <span className={styles.user} title={t('topbar.account')}>
               <span className={styles.userDot} aria-hidden="true" />
               {username}
             </span>
           )}
           <button type="button" className={styles.logout} onClick={handleLogout}>
-            登出
+            {t('topbar.logout')}
           </button>
         </div>
       </div>

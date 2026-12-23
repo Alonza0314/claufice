@@ -1,19 +1,21 @@
 import type { ActivityEvent } from '../../api'
 import { activityTone, describeActivity } from '../../lib/activity'
 import { formatFull, formatRelative } from '../../lib/employeeFormat'
+import { useI18n } from '../../i18n'
 import styles from './panels.module.css'
 
 // 「剛剛發生」(D7): the latest activity, newest first.
 export default function ActivityLog({ events, now }: { events: ActivityEvent[], now: number }) {
+  const { t } = useI18n()
   return (
     <section className={styles.panel} aria-labelledby="activity-title">
       <div className={styles.head}>
-        <h2 id="activity-title" className={styles.title}>剛剛發生</h2>
-        <span className={styles.count}>{events.length > 0 ? `最近 ${events.length} 筆` : ''}</span>
+        <h2 id="activity-title" className={styles.title}>{t('office.activity.title')}</h2>
+        <span className={styles.count}>{events.length > 0 ? t('office.activity.count', { count: events.length }) : ''}</span>
       </div>
 
       {events.length === 0 ? (
-        <p className={styles.empty}>還沒有任何動靜。</p>
+        <p className={styles.empty}>{t('office.activity.none')}</p>
       ) : (
         <ol className={styles.log}>
           {events.map((event) => {

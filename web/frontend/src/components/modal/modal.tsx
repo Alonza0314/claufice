@@ -1,6 +1,7 @@
 import { useEffect, useId, type ReactNode } from 'react'
 import styles from './modal.module.css'
 import Button from '../button/button'
+import { useI18n } from '../../i18n'
 
 interface ModalProps {
   isOpen: boolean
@@ -29,14 +30,15 @@ export default function Modal({
   children,
   kicker,
   onSubmit,
-  submitLabel = '確定',
+  submitLabel,
   submitDisabled = false,
-  cancelLabel = '取消',
+  cancelLabel,
   actions,
   showFooter = true,
   width = 'md',
 }: ModalProps) {
   const titleId = useId()
+  const { t } = useI18n()
 
   useEffect(() => {
     if (!isOpen) return
@@ -72,7 +74,7 @@ export default function Modal({
             {kicker && <p className={styles.kicker}>{kicker}</p>}
             <h2 id={titleId} className={styles.title}>{title}</h2>
           </div>
-          <button type="button" className={styles.close} onClick={onClose} aria-label="關閉">
+          <button type="button" className={styles.close} onClick={onClose} aria-label={t('common.close')}>
             ×
           </button>
         </div>
@@ -82,12 +84,12 @@ export default function Modal({
         {showFooter && (
           <div className={styles.footer}>
             <Button variant="secondary" onClick={onClose}>
-              {cancelLabel}
+              {cancelLabel ?? t('common.cancel')}
             </Button>
             {actions}
             {onSubmit && (
               <Button onClick={onSubmit} disabled={submitDisabled}>
-                {submitLabel}
+                {submitLabel ?? t('common.confirm')}
               </Button>
             )}
           </div>

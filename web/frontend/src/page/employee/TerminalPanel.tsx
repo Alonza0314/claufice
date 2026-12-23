@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Terminal, type ITheme } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { openReconnectingSocket, socketStateLabels, type SocketState } from '../../ws/reconnectingSocket'
+import { openReconnectingSocket, type SocketState } from '../../ws/reconnectingSocket'
+import { useI18n, type MessageKey } from '../../i18n'
 import Button from '../../components/button/button'
 import type { ConnectionState } from './InfoPanel'
 import styles from './terminal.module.css'
@@ -34,6 +35,13 @@ interface TerminalPanelProps {
   startButton?: ReactNode
   // why the start button is off, shown under it; '' when it is not
   startNote?: string
+}
+
+const socketStateKeys: Record<SocketState, MessageKey> = {
+  connecting: 'seat.connection.connecting',
+  open: 'seat.connection.open',
+  reconnecting: 'seat.connection.reconnecting',
+  stopped: 'seat.connection.stopped',
 }
 
 // the backend closes with this when the tmux session is gone
@@ -81,6 +89,7 @@ export default function TerminalPanel({
   startButton,
   startNote = '',
 }: TerminalPanelProps) {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -247,9 +256,9 @@ export default function TerminalPanel({
     onConnectionRef.current?.(shown)
   }, [shown])
 
-  let stateLabel = socketStateLabels[socketState]
-  if (offDuty) stateLabel = '沒在上班'
-  else if (shellEnded) stateLabel = '已結束'
+  let stateLabel = t(socketStateKeys[socketState])
+  if (offDuty) stateLabel = t('seat.term.offDuty')
+  else if (shellEnded) stateLabel = t('seat.term.ended')
 
   return (
     <div className={styles.frame}>
@@ -266,16 +275,16 @@ export default function TerminalPanel({
         {offDuty && (
           <div className={styles.offDuty}>
             <p className={styles.offCode}>[session closed]</p>
-            <p className={styles.offText}>沒在上班。按「上班」讓他回到座位。</p>
+            <p className={styles.offText}>{t('seat.term.offText')}</p>
             {startButton}
-            {startNote && <p className={styles.offText}>{startNote}。</p>}
+            {startNote && <p className={styles.offText}>{t('seat.term.note', { note: startNote })}</p>}
           </div>
         )}
         {shellEnded && (
           <div className={styles.offDuty}>
             <p className={styles.offCode}>[shell exited]</p>
-            <p className={styles.offText}>Shell {shell} 已結束。</p>
-            {onClose && <Button variant="secondary" onClick={onClose}>關閉分頁</Button>}
+            <p className={styles.offText}>{t('seat.term.shellEnded', { shell: shell ?? '' })}</p>
+            {onClose && <Button variant="secondary" onClick={onClose}>{t('seat.term.closeTab')}</Button>}
           </div>
         )}
       </div>

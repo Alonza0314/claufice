@@ -8,6 +8,7 @@ import { approvalLine } from '../lib/employeeFormat'
 import { OfficeContext, eventLimit, livePollMs, pollMs, type OfficeState } from './officeContext'
 import { attentionKey, buildQueue, desktopPermission, isPermissionWait, needsYou, seatPath } from './attention'
 import AttentionToasts, { type AttentionToast, type OfficeNotice } from './AttentionToasts'
+import { t } from '../i18n'
 
 const baseTitle = 'Claude Office'
 const noticeMs = 4000
@@ -90,12 +91,12 @@ export default function OfficeProvider({ children }: { children: ReactNode }) {
     let path: string
     if (toast.kind === 'approval') {
       // the office page lists it with 允許 / 拒絕
-      title = `${toast.employee?.name ?? toast.approval.employeeName}：等你批准`
+      title = t('notify.desktopTitle', { name: toast.employee?.name ?? toast.approval.employeeName, label: t('status.label.approval') })
       body = toast.approval.summary || approvalLine(toast.approval)
       path = '/'
     } else {
       const status = deriveStatus(toast.employee)
-      title = `${toast.employee.name}：${status.label}`
+      title = t('notify.desktopTitle', { name: toast.employee.name, label: status.label })
       body = status.detail
       path = seatPath(toast.employeeId)
     }
@@ -198,7 +199,7 @@ export default function OfficeProvider({ children }: { children: ReactNode }) {
       announce()
       return list
     } catch (err: unknown) {
-      if (alive.current && n === seq.current.employees) setError(extractErrorMessage(err, '讀不到員工名單'))
+      if (alive.current && n === seq.current.employees) setError(extractErrorMessage(err, t('notify.loadFailed')))
       return null
     }
   }, [announce])
@@ -310,12 +311,12 @@ export default function OfficeProvider({ children }: { children: ReactNode }) {
     message?: string,
   ): Promise<boolean> => {
     const approval = latest.current.approvals?.find((item) => item.id === approvalId)
-    const who = approval ? `${approval.employeeName} 使用 ${approval.toolName}` : '這個動作'
+    const who = approval ? t('notify.who', { name: approval.employeeName, tool: approval.toolName }) : t('notify.thisAction')
     const reason = decision === 'deny' ? message?.trim() : ''
     try {
       await api.decideApproval(approvalId, reason ? { decision, message: reason } : { decision })
       drop(approvalId)
-      notify(decision === 'allow' ? `已允許 ${who}` : `已拒絕 ${who}`, 'info')
+      notify(decision === 'allow' ? t('notify.allowed', { who }) : t('notify.denied', { who }), 'info')
       void refresh()
       return true
     } catch (err: unknown) {
@@ -323,11 +324,11 @@ export default function OfficeProvider({ children }: { children: ReactNode }) {
       if (status === 404) {
         // answered in the terminal, expired, or they went off duty
         drop(approvalId)
-        notify(extractErrorMessage(err, '這個批准已經處理或過期了'), 'info')
+        notify(extractErrorMessage(err, t('notify.gone')), 'info')
         void refresh()
         return true
       }
-      notify(extractErrorMessage(err, '送出失敗，請再試一次或在終端機回答'), 'error')
+      notify(extractErrorMessage(err, t('notify.sendFailed')), 'error')
       return false
     }
   }, [drop, notify, refresh])
