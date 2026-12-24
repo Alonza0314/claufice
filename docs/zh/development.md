@@ -44,6 +44,8 @@ make run                  # ./build/claufice -c config.yaml
 
 `web/backend` 底下以 `//go:embed` 嵌入的檔案，和 `.go` 檔一樣會觸發重新建置。
 
+上方列名稱下面的版本號在建置時決定：release（`deb/release.sh vX.Y.Z`）顯示 `vX.Y.Z`，其他建置顯示最新的 `vX.Y.Z` tag 加上 commit，例如 `v0.2.1-37ba7ee`。版本號改變時 `make frontend` 會重新建置；也可以用 `APP_VERSION=... make` 自己指定。
+
 ## 前端熱重載
 
 先執行後端（`make backend && make run`），然後在 `web/frontend`：

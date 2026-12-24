@@ -51,7 +51,7 @@ export default function TopBar({ children }: { children?: React.ReactNode }) {
           <img src="/favicon.svg" alt="" width={34} height={34} className={styles.logo} />
           <span className={styles.brandText}>
             <span className={styles.brandName}>Claude Office</span>
-            <span className={styles.brandTag}>claufice://office</span>
+            <span className={styles.brandTag}>{__APP_VERSION__}</span>
           </span>
         </Link>
 
