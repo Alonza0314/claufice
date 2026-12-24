@@ -7,6 +7,7 @@ English | [繁體中文](../zh/security.md)
 - **Signing in to the office is as good as a shell on this machine.** The employees are claude sessions running as your Linux user, and the seat's terminal types straight into them. Protect the sign-in like an SSH key.
 - **claufice listens on every network interface** (`backend.port`), over plain HTTP. Change the default `admin` / `0000` and `jwt.secret`, close the port in the firewall, and reach it through an SSH tunnel, Tailscale or an HTTPS reverse proxy ([Deployment](./deployment.md#reaching-the-office-from-another-machine)).
 - **The seat's shells are plain shells** on this machine, as your user, in the employee's folder: unlike claude, nothing in them asks for permission. They get no hook token.
+- **The Files tab only reaches `upload/`.** Every path is checked and every file operation goes through an `os.Root` on the employee's `upload/` folder, so neither `..` nor a symbolic link leads outside it. Downloads are always sent as attachments (`application/octet-stream`, `nosniff`, a sandbox CSP), so an uploaded HTML file never runs as a page of the office. One upload is capped at `office.maxUploadMB`; the total is not.
 - **Folders are not isolation.** All employees run as the same user and can read each other's folders and the rest of your home directory. The permission mode (每次詢問, 自動改檔案, 只規劃) is claude's own permission system, not a sandbox. `bypassPermissions` is never offered.
 - **claufice never reads, stores or forwards your claude credentials.** It runs the `claude` CLI, which uses your own sign-in.
 
