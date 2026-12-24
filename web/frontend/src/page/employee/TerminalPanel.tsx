@@ -120,6 +120,9 @@ export default function TerminalPanel({
       lineHeight: 1.15,
       cursorBlink: true,
       scrollback: 5000,
+      // a shell's tmux takes the mouse (wheel scrolls its history): Shift-drag,
+      // or Option-drag on a Mac, still selects text for the browser to copy
+      macOptionClickForcesSelection: true,
       theme,
     })
     const fit = new FitAddon()

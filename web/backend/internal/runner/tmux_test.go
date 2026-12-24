@@ -193,3 +193,27 @@ func tmuxSocketFile(socket string) string {
 	}
 	return filepath.Join(dir, fmt.Sprintf("tmux-%d", os.Getuid()), socket)
 }
+
+func TestTmuxStartMouse(t *testing.T) {
+	tm := newTestTmux(t)
+	dir := t.TempDir()
+	mouse := func(id string) string {
+		out, err := tm.command("show-options", "-v", "-t", id, "mouse").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if err := tm.Start(StartOptions{ID: "plain", Dir: dir, Command: []string{"cat"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tm.Start(StartOptions{ID: "shell", Dir: dir, Command: []string{"cat"}, Mouse: true}); err != nil {
+		t.Fatal(err)
+	}
+	if got := mouse("plain"); got == "on" {
+		t.Fatalf("mouse of a session without Mouse = %q", got)
+	}
+	if got := mouse("shell"); got != "on" {
+		t.Fatalf("mouse of a session with Mouse = %q, want on", got)
+	}
+}

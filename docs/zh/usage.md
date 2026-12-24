@@ -54,6 +54,7 @@
 - 不論員工有沒有在上班，shell 都能用。
 - shell 與 claude 互相獨立：上班、下班、重新啟動和中斷都不會影響它們，也不計入 `office.maxActive`。在 shell 裡執行 `claude` 就是一般的 claude session，辦公室不會追蹤。
 - 關閉頁面或重新啟動 claufice 時，shell 會繼續執行。在 shell 裡輸入 `exit`，或按分頁上的 **×** 會結束它；解僱員工會結束他所有的 shell。
+- 滑鼠滾輪可以往回看 shell 的輸出（右上角會顯示目前位置，例如 `[70/288]`）；捲回最底下或按 `q` 就能繼續打字。要選取文字複製時，拖曳時按住 Shift（Mac 是 Option）。
 
 ### 檔案
 

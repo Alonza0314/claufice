@@ -104,6 +104,11 @@ func (t *Tmux) Start(opts StartOptions) error {
 	if err := t.run("set-option", "-t", paneTarget(opts.ID), "status", "off"); err != nil && t.Exists(opts.ID) {
 		return err
 	}
+	if opts.Mouse {
+		if err := t.run("set-option", "-t", paneTarget(opts.ID), "mouse", "on"); err != nil && t.Exists(opts.ID) {
+			return err
+		}
+	}
 	return nil
 }
 

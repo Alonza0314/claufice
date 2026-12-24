@@ -54,6 +54,7 @@ Next to the **Claude** tab above the terminal you can open your own shells: **ï¼
 - Shells work whether or not the employee is on duty.
 - They are separate from claude: going on or off duty, restarting and interrupting never touch them, and they do not count toward `office.maxActive`. Running `claude` inside one is an ordinary claude session that the office does not track.
 - They keep running when you close the page or restart claufice. `exit` in a shell, or **Ã—** on its tab, ends it; dismissing the employee ends them all.
+- The mouse wheel scrolls back through the shell's output (the top right shows where you are, e.g. `[70/288]`); scroll back down to the bottom, or press `q`, to type again. To select text for copying, hold Shift while dragging (Option on a Mac).
 
 ### Files
 
