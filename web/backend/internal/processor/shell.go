@@ -107,6 +107,7 @@ func (p *Processor) CreateShell(id string) (*model.ResponseShell, *model.ErrorDe
 		ID:      shellSession(id, n),
 		Dir:     dir,
 		Command: shellCommand(),
+		Mouse:   true,
 	})
 	if err != nil {
 		p.OffLog.Errorf("Failed to start shell %d of %s: %v", n, id, err)

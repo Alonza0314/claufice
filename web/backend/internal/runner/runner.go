@@ -22,6 +22,10 @@ type StartOptions struct {
 	Env map[string]string
 	// Cols, Rows is the initial size; 0 means DefaultCols x DefaultRows
 	Cols, Rows int
+	// Mouse lets tmux take the mouse: the wheel scrolls the session's history
+	// (without it the web terminal turns the wheel into arrow keys, which
+	// walk a shell's command history instead)
+	Mouse bool
 }
 
 type Runner interface {
