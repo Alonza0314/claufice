@@ -1,5 +1,7 @@
 # Configuration
 
+English | [繁體中文](../docs-zh/configuration.md)
+
 claufice reads one YAML file, given with `-c`:
 
 ```bash

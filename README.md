@@ -1,5 +1,7 @@
 # claufice
 
+English | [繁體中文](./README-zh.md)
+
 ![Claude Office: every session, a teammate.](./assets/claufice.png)
 
 **Claude Office** is a web office for the [Claude Code](https://docs.claude.com/en/docs/claude-code) CLI. Each employee is a folder under `~/office` with its own `claude` session running in tmux on your machine. Open the office in a browser to hire teammates, see at a glance who is working and who needs you, and step into anyone's seat to work with them in a live terminal — without opening a terminal yourself.

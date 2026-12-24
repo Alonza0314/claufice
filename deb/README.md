@@ -1,5 +1,7 @@
 # The claufice .deb
 
+English | [繁體中文](./README-zh.md)
+
 How the Debian package is built, what it installs, and where claufice keeps its config, database and other files once it runs.
 
 ## This folder

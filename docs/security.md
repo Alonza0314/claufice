@@ -1,5 +1,7 @@
 # Security
 
+English | [繁體中文](../docs-zh/security.md)
+
 ## What the office can do on your machine
 
 - **Signing in to the office is as good as a shell on this machine.** The employees are claude sessions running as your Linux user, and the seat's terminal types straight into them. Protect the sign-in like an SSH key.

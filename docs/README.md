@@ -1,5 +1,7 @@
 # claufice documentation
 
+English | [繁體中文](../docs-zh/README.md)
+
 | Document | What's in it |
 | - | - |
 | [Using the office](./usage.md) | Hiring, the seat, statuses and notifications, managing and dismissing employees |

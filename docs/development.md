@@ -1,5 +1,7 @@
 # Development
 
+English | [繁體中文](../docs-zh/development.md)
+
 Go (gin) backend and React (Vite, TypeScript) frontend. The backend serves both the API under `/api` and the built frontend, so they share one origin. Conventions for code changes are in [CLAUDE.md](../CLAUDE.md); the product spec and the design notes of each phase are in [claude-office/](./claude-office/README.md).
 
 ## Environment

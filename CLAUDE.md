@@ -23,6 +23,7 @@ claufice (Claude Office): a web office where each employee is a `claude` CLI ses
 | `config.yaml` | Local config, keep it in sync with `config/config.go` |
 | `README.md` | The project's front page for visitors: what it is, quick start, links to `docs/`. No development details |
 | `docs/` | General documentation for people (usage, configuration, deployment, security, development). Keep it in step with changes |
+| `README-zh.md`, `docs-zh/`, `deb/README-zh.md` | The Traditional Chinese versions of `README.md`, `docs/` (without `claude-office/`) and `deb/README.md`. A change to an English document goes into its Chinese version too |
 | `docs/claude-office/` | The spec and the per-phase design notes Claude works from (`README.md`, `phaseN.md`) |
 
 ## Adding an API
