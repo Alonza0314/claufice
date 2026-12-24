@@ -607,6 +607,309 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/employees/{id}/files:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    get:
+      summary: List a folder of the upload area
+      description: |
+        Lists one folder of the employee's upload area,
+        `<office.root>/<id>/upload` (see docs/claude-office/files.md):
+        folders first, then by name. An upload area that does not exist yet
+        is empty.
+      operationId: listFiles
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/UploadDirQuery'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      summary: Rename or move
+      description: Moves a file or folder to another path in the upload area. 409 when the target exists.
+      operationId: moveFile
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveFileRequest'
+      responses:
+        '200':
+          description: Moved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/FileConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      summary: Delete
+      description: Deletes a file, or a folder with everything in it. The upload area itself cannot be deleted.
+      operationId: deleteFile
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/UploadPathQuery'
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/files/check:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Check paths before an upload
+      description: |
+        Of the given paths, which already exist (an upload needs
+        overwrite=true) and which cannot be written at all (a folder is in
+        the way, or a parent is a file).
+      operationId: checkFiles
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckFilesRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckFilesResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/files/upload:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Upload one file
+      description: |
+        Writes the request body to `path` in the upload area, creating the
+        parent folders. At most office.maxUploadMB (413 past it). Without
+        overwrite, an existing file answers 409.
+      operationId: uploadFile
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/UploadPathQuery'
+        - name: overwrite
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '201':
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FileConflict'
+        '413':
+          description: Larger than office.maxUploadMB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/files/folders:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    post:
+      summary: Create a folder
+      description: Creates a folder and its parents; 201 also when it exists.
+      operationId: createFolder
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFolderRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/FileConflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/files/text:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    get:
+      summary: Read a text file
+      description: |
+        The content of a text file to edit: at most 1 MiB, valid UTF-8, no
+        NUL byte (415 otherwise).
+      operationId: readTextFile
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/UploadPathQuery'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextFile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '415':
+          description: Not a text file, or larger than 1 MiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      summary: Save a text file
+      description: |
+        Writes the content (at most 1 MiB). With version, 409 when the file
+        changed since it was read; with create, 409 when it exists.
+      operationId: writeTextFile
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteTextFileRequest'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextFile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/FileConflict'
+        '413':
+          description: Larger than 1 MiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/employees/{id}/files/download:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    get:
+      summary: Download a file
+      description: |
+        The file's bytes, as an attachment (application/octet-stream). Opened
+        with a plain link (same origin, the session cookie); not for the
+        generated client.
+      operationId: downloadFile
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/UploadPathQuery'
+      responses:
+        '200':
+          description: The file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/approvals:
     get:
       summary: Pending approvals
@@ -745,6 +1048,24 @@ components:
       schema:
         type: string
         pattern: '^[a-z0-9][a-z0-9-]{0,39}-[0-9]{8}-[0-9]{6}$'
+    UploadPathQuery:
+      name: path
+      in: query
+      required: true
+      description: A path in the upload area, relative to it, '/' separated
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 4096
+    UploadDirQuery:
+      name: path
+      in: query
+      required: false
+      description: A folder in the upload area, relative to it; empty for the upload area itself
+      schema:
+        type: string
+        maxLength: 4096
+        default: ''
   responses:
     BadRequest:
       description: Bad Request
@@ -766,6 +1087,18 @@ components:
             $ref: '#/components/schemas/MessageResponse'
     NotFound:
       description: No such employee
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+    FileNotFound:
+      description: No such employee, or no such file or folder
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+    FileConflict:
+      description: The path exists, is in the way, or (text) changed since it was read
       content:
         application/json:
           schema:
@@ -1047,3 +1380,99 @@ components:
           description: Must be the employee's folder name (employeeId)
         purgeTranscripts:
           type: boolean
+    FileEntry:
+      type: object
+      required: [name, path, type, size, modifiedAt]
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+          description: Relative to the upload area
+        type:
+          type: string
+          enum: [file, dir, link]
+        size:
+          type: integer
+          format: int64
+          description: Bytes; 0 for a folder
+        modifiedAt:
+          type: string
+          format: date-time
+    FileList:
+      type: object
+      required: [path, entries, maxUploadBytes]
+      properties:
+        path:
+          type: string
+          description: The folder listed, relative to the upload area
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/FileEntry'
+        maxUploadBytes:
+          type: integer
+          format: int64
+          description: office.maxUploadMB in bytes, the most one upload may be
+    CheckFilesRequest:
+      type: object
+      required: [paths]
+      properties:
+        paths:
+          type: array
+          maxItems: 10000
+          items:
+            type: string
+    CheckFilesResponse:
+      type: object
+      required: [existing, blocked]
+      properties:
+        existing:
+          type: array
+          description: Files that exist (an upload needs overwrite)
+          items:
+            type: string
+        blocked:
+          type: array
+          description: Paths that cannot be written (a folder there, or a parent is a file)
+          items:
+            type: string
+    CreateFolderRequest:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: string
+    MoveFileRequest:
+      type: object
+      required: [from, to]
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+    TextFile:
+      type: object
+      required: [path, content, version]
+      properties:
+        path:
+          type: string
+        content:
+          type: string
+        version:
+          type: string
+          description: Changes whenever the file does; send it back when saving
+    WriteTextFileRequest:
+      type: object
+      required: [path, content]
+      properties:
+        path:
+          type: string
+        content:
+          type: string
+        version:
+          type: string
+          description: The version read; 409 when the file changed since. Leave out to overwrite
+        create:
+          type: boolean
+          description: Create a new file; 409 when it exists
