@@ -2,7 +2,7 @@
 
 claufice is meant to run on the machine where you use claude, as your own user: the employees are real claude sessions with your sign-in and your files.
 
-Install it from the `.deb` of a release (see [Install](../README.md#install)), or build and run it by hand. An install script that also sets up the prerequisites is on the way.
+Install it from the `.deb` of a release (see [Install from deb](../README.md#install-from-deb)), or build and run it by hand. An install script that also sets up the prerequisites is on the way.
 
 ## Before the first run
 
@@ -54,7 +54,7 @@ Publishing a GitHub release tagged `vX.Y.Z` runs `.github/workflows/release_deb.
 
 claufice listens on every network interface and speaks plain HTTP. Rather than exposing the port:
 
-- **SSH tunnel**: `ssh -L 8889:localhost:8889 <host>`, then open `http://localhost:8889` on your machine (desktop notifications work, since it is `localhost`).
+- **SSH tunnel**: `ssh -L 9999:localhost:9999 <host>`, then open `http://localhost:9999` on your machine (the installed office's port; `8889` for `make run`) (desktop notifications work, since it is `localhost`).
 - **Tailscale** or another private network, with the port closed to everything else.
 - A **reverse proxy** with HTTPS in front of it: list the proxy in `backend.trustedProxies` so the sign-in rate limits see real client IPs and cookies are marked `Secure`. The proxy must pass WebSocket upgrades on `/api/employees/*/terminal`.
 

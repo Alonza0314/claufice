@@ -27,9 +27,10 @@ deb/
 `release.sh` runs `make`, then puts together the package root under `pkg/`:
 
 1. the binary, the built frontend and the two user services;
-2. the config template: the repo's `config.yaml` with two changes, checked after the edit:
+2. the config template: the repo's `config.yaml` with three changes, checked after the edit:
    - `frontendFilePath: "/usr/share/claufice/frontend"`
    - `db.path: "~/.local/share/claufice/claufice.db"` (instead of `/tmp`, which is wiped on reboot)
+   - `port: 9999` (`make run` keeps 8889, so a build from source can run next to the installed office)
 3. `DEBIAN/`, with the version, the architecture and `Installed-Size`;
 4. `dpkg-deb --root-owner-group --build`: every file is owned by root, directories 0755, files 0644 (the binary 0755).
 
@@ -68,9 +69,12 @@ Everything claufice writes while it runs is in the home directory of the user ru
 
 ## Install, upgrade, removal
 
+`install.sh` and `uninstall.sh` at the repository root do all of this for you (download with curl, no clone needed); the table is what the package itself does.
+
+
 | Step | What the package does |
 | - | - |
-| Install | Copies the files and enables nothing: the user running claude runs `systemctl --user enable --now claufice-tmux.service claufice.service`, and `sudo loginctl enable-linger "$USER"` to keep it running after logout and at boot. `postinst` prints these steps on a first install |
+| Install | Copies the files and enables nothing: the user running claude runs `systemctl --user enable --now claufice-tmux.service claufice.service`, and `sudo loginctl enable-linger "$USER"` to keep it running after logout and at boot. `postinst` prints these steps on a first install, unless `install.sh` runs it (`CLAUFICE_INSTALLER`): the script does them itself |
 | Upgrade | `postinst` reloads systemd for every user with a running user manager and restarts their `claufice.service` if it is active. `claufice-tmux.service` is not restarted, so the employees keep working |
 | Removal | `prerm` stops and disables both services for every user running them, which ends the employees' sessions. Every file in "Where your files are" stays |
 

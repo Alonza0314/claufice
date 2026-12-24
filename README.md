@@ -28,9 +28,25 @@ tmux server (socket "claufice")
 - [tmux](https://github.com/tmux/tmux) 3.2 or later
 - The [claude CLI](https://docs.claude.com/en/docs/claude-code), set up and signed in on this machine
 
-## First steps
+## Install from deb
 
-Open `http://localhost:8889`, sign in, and hire your first teammate: give a name, a folder name and how much they may do without asking. The first time, claude asks whether to trust the new folder — answer it in the seat's terminal. Then tell your teammate what their job is.
+On Debian or Ubuntu (amd64), as the user who will run claufice (not root):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Alonza0314/claufice/main/install.sh | bash
+```
+
+It installs what claufice needs (curl, tmux, the claude CLI), the `.deb` of the latest release, your config at `~/.config/claufice/config.yaml` (it asks for the sign-in: Enter keeps `admin` / `0000`), and starts the office as systemd user services that keep running after logout and at boot. Signing in to claude is up to you: the script offers it, or run `claude` afterwards. Options go after `bash -s --`, e.g. `-v v1.0.0` for a given release, `-y` to ask nothing.
+
+To remove it (the employees' folders and conversations stay; `-p` also deletes your config and database):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Alonza0314/claufice/main/uninstall.sh | bash
+```
+
+To build from source instead, see [Development](./docs/development.md#build-and-run-from-source).
+
+Then open `http://<host>:9999` (`8889` for a build from source), sign in, and hire your first teammate: give a name, a folder name and how much they may do without asking. The first time, claude asks whether to trust the new folder — answer it in the seat's terminal. Then tell your teammate what their job is.
 
 > **Anyone who can sign in to the office can run commands on this machine** through the employees. claufice listens on every network interface: change the default credentials, and keep the port behind a firewall, an SSH tunnel or Tailscale. See [Security](./docs/security.md).
 
