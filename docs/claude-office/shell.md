@@ -9,7 +9,7 @@
 | 項目 | 決定 |
 | - | - |
 | 跑在哪裡 | 同一個 tmux server（`-L <office.tmuxSocket>`），session 名稱 `<員工 id>_shell_<編號>`。員工 id 只能有小寫英文、數字、連字號，不會有底線，所以不會和任何員工的 session 撞名；`has-session -t =<id>` 是完全比對，也不會把 shell 當成 claude。之後 systemd 也只要管一個 tmux server。 |
-| 執行什麼 | 後端環境的 `$SHELL`（沒有就 `/bin/bash`），不加參數（互動式、非 login shell）。工作目錄是員工資料夾。 |
+| 執行什麼 | 後端環境的 `$SHELL`（沒有就 `/bin/bash`），加 `-l` 以 login shell 執行。工作目錄是員工資料夾。（2026/12/24 修正：服務的 PATH 是 systemd 的精簡版，非 login shell 不會讀 `/etc/profile` 和 `~/.profile`，少了 `/snap/bin` 等路徑，`~/.bashrc` 的 alias（例如 `ls` → `lsd`）會找不到指令。） |
 | 環境變數 | **不帶** `CLAUFICE_HOOK_TOKEN`、`CLAUFICE_EMPLOYEE`（那是給 claude 的 hooks 用的）。在 shell 裡執行 `claude` 不會回報狀態到辦公室，等於一般的 claude。 |
 | 編號 | 從 1 開始；新的 shell 是目前最大的編號 + 1（全部關掉後從 1 重新開始）。編號不重複使用在還開著的 shell 上，分頁名稱因此穩定。 |
 | 數量 | 每位員工最多 10 個，超過回 409。 |
