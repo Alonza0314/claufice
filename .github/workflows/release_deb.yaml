@@ -50,7 +50,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: pkg/claufice_*.deb
+          files: |
+            pkg/claufice_*.deb
+            pkg/claufice_*.deb.sha256
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

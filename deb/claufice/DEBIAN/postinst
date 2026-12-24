@@ -25,7 +25,8 @@ reload_users() {
 
 if [ "${1:-}" = "configure" ]; then
 	reload_users
-	if [ -z "${2:-}" ]; then
+	# install.sh (CLAUFICE_INSTALLER) does these steps itself
+	if [ -z "${2:-}" ] && [ -z "${CLAUFICE_INSTALLER:-}" ]; then
 		cat <<'EOF'
 [claufice] installed. As the user who runs claude (not root):
   1. make sure the claude CLI is set up and signed in:  claude auth status

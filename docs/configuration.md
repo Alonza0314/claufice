@@ -13,7 +13,7 @@ The repository's [config.yaml](../config.yaml) is the one for running from sourc
 | Field | Default in config.yaml | |
 | - | - | - |
 | `username` / `password` | `admin` / `0000` | The single sign-in. **Change both.** |
-| `port` | `8889` | The port to listen on, on every network interface. |
+| `port` | `8889` | The port to listen on, on every network interface. The installed office (`.deb`, `install.sh`) uses `9999`, so a `make run` can run next to it. |
 | `jwt.secret` | `claufice` | Signs the session tokens. **Use a long random string** (at least 16 characters); changing it signs everyone out. |
 | `jwt.expiresIn` | `15m` | Lifetime of the access token (the session cookie). The page renews it on its own. |
 | `jwt.refreshExpiresIn` | `720h` | How long a sign-in lasts without signing in again. |

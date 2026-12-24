@@ -66,16 +66,20 @@ install -m 644 LICENSE "$PKGROOT/usr/share/doc/claufice/copyright"
 echo "[+] Writing the config template..."
 # each user's own copy is made from it on the first start of claufice.service
 # (~/.config/claufice/config.yaml): absolute frontend path, the database under
-# the user's home instead of /tmp
+# the user's home instead of /tmp, and port 9999 (make run keeps 8889, so a
+# source build can run next to an installed office)
 install -m 644 config.yaml "$PKGROOT/$SHARE_DIR/config.yaml"
 sed -i \
     -e 's|^\(  frontendFilePath:\).*|\1 "/usr/share/claufice/frontend"|' \
     -e 's|^\(    path:\) "/tmp/claufice.db"|\1 "~/.local/share/claufice/claufice.db"|' \
+    -e 's|^\(  port:\) 8889|\1 9999|' \
     "$PKGROOT/$SHARE_DIR/config.yaml"
 grep -q 'frontendFilePath: "/usr/share/claufice/frontend"' "$PKGROOT/$SHARE_DIR/config.yaml" \
     || { echo "Error: frontendFilePath not set in the packaged config"; exit 1; }
 grep -q 'path: "~/.local/share/claufice/claufice.db"' "$PKGROOT/$SHARE_DIR/config.yaml" \
     || { echo "Error: db.path not set in the packaged config"; exit 1; }
+grep -q '^  port: 9999' "$PKGROOT/$SHARE_DIR/config.yaml" \
+    || { echo "Error: port not set in the packaged config"; exit 1; }
 grep -q 'tmuxSocket: "claufice"' "$PKGROOT/$SHARE_DIR/config.yaml" \
     || { echo "Error: office.tmuxSocket must be claufice (claufice-tmux.service)"; exit 1; }
 
@@ -91,4 +95,7 @@ find "$PKGROOT" -type d -exec chmod 755 {} +
 find "$PKGROOT/$SHARE_DIR/frontend" -type f -exec chmod 644 {} +
 dpkg-deb --root-owner-group --build "$PKGROOT" "$DEB_OUTPUT"
 
-echo "[✔] Done: ${DEB_OUTPUT}"
+# the checksum install.sh verifies the download against
+(cd "$(dirname "$DEB_OUTPUT")" && sha256sum "$(basename "$DEB_OUTPUT")" > "$(basename "$DEB_OUTPUT").sha256")
+
+echo "[✔] Done: ${DEB_OUTPUT} (+ .sha256)"
