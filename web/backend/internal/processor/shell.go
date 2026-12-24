@@ -37,12 +37,16 @@ func ValidShellNumber(n int) bool {
 	return n >= 1 && n <= maxShellNumber
 }
 
-// shellCommand is the shell to run: $SHELL of the backend, else bash.
+// shellCommand is the shell to run: $SHELL of the backend, else bash, as a
+// login shell. The services run with systemd's short PATH, so without -l the
+// shell skips /etc/profile and ~/.profile: no /snap/bin, no PATH the user added
+// there, and aliases from ~/.bashrc point at programs it cannot find.
 func shellCommand() []string {
-	if sh := os.Getenv("SHELL"); sh != "" && filepath.IsAbs(sh) {
-		return []string{sh}
+	sh := "/bin/bash"
+	if s := os.Getenv("SHELL"); s != "" && filepath.IsAbs(s) {
+		sh = s
 	}
-	return []string{"/bin/bash"}
+	return []string{sh, "-l"}
 }
 
 // Shells gives the numbers of employee id's open shells, smallest first.
