@@ -1,6 +1,6 @@
 # 設定
 
-[English](../docs/configuration.md) | 繁體中文
+[English](../en/configuration.md) | 繁體中文
 
 claufice 讀取一個 YAML 檔，用 `-c` 指定：
 
@@ -8,7 +8,7 @@ claufice 讀取一個 YAML 檔，用 `-c` 指定：
 ./build/claufice -c config.yaml
 ```
 
-Repository 裡的 [config.yaml](../config.yaml) 是從原始碼執行時用的設定檔。新增的欄位要同時加進它和 `web/backend/config/config.go`。
+Repository 裡的 [config.yaml](../../config.yaml) 是從原始碼執行時用的設定檔。新增的欄位要同時加進它和 `web/backend/config/config.go`。
 
 ## backend
 

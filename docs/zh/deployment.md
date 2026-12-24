@@ -1,10 +1,10 @@
 # 部署
 
-[English](../docs/deployment.md) | 繁體中文
+[English](../en/deployment.md) | 繁體中文
 
 claufice 是設計來在你使用 claude 的那台機器上、以你自己的使用者身分執行的：員工是真正的 claude session，用的是你的登入和你的檔案。
 
-可以從 release 的 `.deb` 安裝（請見[從 deb 安裝](../README-zh.md#從-deb-安裝)），也可以自己建置並執行。一併設定好前置需求的安裝腳本即將推出。
+可以從 release 的 `.deb` 安裝（請見[從 deb 安裝](../../README-zh.md#從-deb-安裝)），也可以自己建置並執行。一併設定好前置需求的安裝腳本即將推出。
 
 ## 第一次執行之前
 

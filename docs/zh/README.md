@@ -1,6 +1,6 @@
 # claufice 文件
 
-[English](../docs/README.md) | 繁體中文
+[English](../en/README.md) | 繁體中文
 
 | 文件 | 內容 |
 | - | - |
@@ -9,4 +9,4 @@
 | [部署](./deployment.md) | 執行方式、服務的配置、遠端存取 |
 | [安全性](./security.md) | 辦公室能在你的機器上做什麼，以及登入如何受到保護 |
 | [開發](./development.md) | 建置、專案結構、新增 API、測試與相依套件 |
-| [claude-office/](../docs/claude-office/README.md) | 產品規格，以及各開發階段的設計筆記（繁體中文） |
+| [claude-office/](../claude-office/README.md) | 產品規格，以及各開發階段的設計筆記（繁體中文） |

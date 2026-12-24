@@ -1,6 +1,6 @@
 # 安全
 
-[English](../docs/security.md) | 繁體中文
+[English](../en/security.md) | 繁體中文
 
 ## 辦公室在你的機器上能做什麼
 

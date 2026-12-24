@@ -1,10 +1,10 @@
 # Deployment
 
-English | [繁體中文](../docs-zh/deployment.md)
+English | [繁體中文](../zh/deployment.md)
 
 claufice is meant to run on the machine where you use claude, as your own user: the employees are real claude sessions with your sign-in and your files.
 
-Install it from the `.deb` of a release (see [Install from deb](../README.md#install-from-deb)), or build and run it by hand. An install script that also sets up the prerequisites is on the way.
+Install it from the `.deb` of a release (see [Install from deb](../../README.md#install-from-deb)), or build and run it by hand. An install script that also sets up the prerequisites is on the way.
 
 ## Before the first run
 

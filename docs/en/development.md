@@ -1,8 +1,8 @@
 # Development
 
-English | [繁體中文](../docs-zh/development.md)
+English | [繁體中文](../zh/development.md)
 
-Go (gin) backend and React (Vite, TypeScript) frontend. The backend serves both the API under `/api` and the built frontend, so they share one origin. Conventions for code changes are in [CLAUDE.md](../CLAUDE.md); the product spec and the design notes of each phase are in [claude-office/](./claude-office/README.md).
+Go (gin) backend and React (Vite, TypeScript) frontend. The backend serves both the API under `/api` and the built frontend, so they share one origin. Conventions for code changes are in [CLAUDE.md](../../CLAUDE.md); the product spec and the design notes of each phase are in [claude-office/](../claude-office/README.md).
 
 ## Environment
 
@@ -28,7 +28,7 @@ make                      # builds ./build/claufice and the web frontend into bu
 make run                  # ./build/claufice -c config.yaml
 ```
 
-Edit [config.yaml](../config.yaml) before the first run: the sign-in and `jwt.secret` (see [Configuration](./configuration.md)). Then open `http://localhost:<backend.port>` (8889 in `config.yaml`). It keeps apart from an installed office: employees in `~/office_dev` (with the database, `~/office_dev/claufice.db`), its own files in `~/.local/share/claufice-dev`, the `claufice-dev` tmux socket.
+Edit [config.yaml](../../config.yaml) before the first run: the sign-in and `jwt.secret` (see [Configuration](./configuration.md)). Then open `http://localhost:<backend.port>` (8889 in `config.yaml`). It keeps apart from an installed office: employees in `~/office_dev` (with the database, `~/office_dev/claufice.db`), its own files in `~/.local/share/claufice-dev`, the `claufice-dev` tmux socket.
 
 ## Make
 
@@ -72,7 +72,7 @@ Vite proxies `/api` (WebSockets included) to `VITE_DEV_API_TARGET`, default `htt
 | `web/frontend/src/page/<name>/` | One folder per page: `office`, `employee` (the seat), `former`, `login` |
 | `web/frontend/src/components/` | Shared components (top bar, avatar, status pill, modal, toasts, ...) |
 | `config.yaml` | The config for running from source, kept in sync with `web/backend/config/config.go` |
-| `docs/` | These documents; `docs/claude-office/` holds the spec and phase notes |
+| `docs/` | These documents (`docs/en/`, and in Chinese `docs/zh/`); `docs/claude-office/` holds the spec and phase notes |
 
 ## Adding an API
 

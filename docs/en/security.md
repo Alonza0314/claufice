@@ -1,6 +1,6 @@
 # Security
 
-English | [繁體中文](../docs-zh/security.md)
+English | [繁體中文](../zh/security.md)
 
 ## What the office can do on your machine
 

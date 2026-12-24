@@ -46,21 +46,21 @@ curl -fsSL https://raw.githubusercontent.com/Alonza0314/claufice/main/install.sh
 curl -fsSL https://raw.githubusercontent.com/Alonza0314/claufice/main/uninstall.sh | bash
 ```
 
-如果想改從原始碼建置，請見[開發](./docs-zh/development.md#從原始碼建置與執行)。
+如果想改從原始碼建置，請見[開發](./docs/zh/development.md#從原始碼建置與執行)。
 
 接著打開 `http://<host>:9999`（從原始碼建置的是 `8889`），登入後聘用你的第一位隊友：填名字、資料夾名稱，以及他可以不經詢問做多少事。第一次啟動時，claude 會詢問是否信任這個新資料夾，請在座位的終端機裡回答。然後告訴你的隊友他的職務是什麼。
 
-> **任何能登入辦公室的人，都能透過員工在這台機器上執行指令。** claufice 會監聽所有網路介面：請更改預設的帳號密碼，並用防火牆、SSH tunnel 或 Tailscale 保護這個連接埠。請見[安全性](./docs-zh/security.md)。
+> **任何能登入辦公室的人，都能透過員工在這台機器上執行指令。** claufice 會監聽所有網路介面：請更改預設的帳號密碼，並用防火牆、SSH tunnel 或 Tailscale 保護這個連接埠。請見[安全性](./docs/zh/security.md)。
 
 ## 文件
 
 | 文件 | 內容 |
 | - | - |
-| [使用辦公室](./docs-zh/usage.md) | 新增員工、座位、狀態與通知、管理與解僱員工 |
-| [設定](./docs-zh/configuration.md) | `config.yaml` 的每個欄位 |
-| [部署](./docs-zh/deployment.md) | 執行方式、`.deb` 套件與其服務、建置 release、遠端存取 |
-| [安全性](./docs-zh/security.md) | 辦公室能在你的機器上做什麼，以及登入如何受到保護 |
-| [開發](./docs-zh/development.md) | 建置、專案結構、新增 API、測試與相依套件 |
+| [使用辦公室](./docs/zh/usage.md) | 新增員工、座位、狀態與通知、管理與解僱員工 |
+| [設定](./docs/zh/configuration.md) | `config.yaml` 的每個欄位 |
+| [部署](./docs/zh/deployment.md) | 執行方式、`.deb` 套件與其服務、建置 release、遠端存取 |
+| [安全性](./docs/zh/security.md) | 辦公室能在你的機器上做什麼，以及登入如何受到保護 |
+| [開發](./docs/zh/development.md) | 建置、專案結構、新增 API、測試與相依套件 |
 
 ## 授權
 

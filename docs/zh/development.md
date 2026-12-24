@@ -1,8 +1,8 @@
 # 開發
 
-[English](../docs/development.md) | 繁體中文
+[English](../en/development.md) | 繁體中文
 
-Go（gin）後端與 React（Vite、TypeScript）前端。後端同時提供 `/api` 底下的 API 和建置好的前端，所以兩者同源。修改程式碼的慣例在 [CLAUDE.md](../CLAUDE.md)；產品規格和各階段的設計筆記在 [claude-office/](../docs/claude-office/README.md)。
+Go（gin）後端與 React（Vite、TypeScript）前端。後端同時提供 `/api` 底下的 API 和建置好的前端，所以兩者同源。修改程式碼的慣例在 [CLAUDE.md](../../CLAUDE.md)；產品規格和各階段的設計筆記在 [claude-office/](../claude-office/README.md)。
 
 ## 環境
 
@@ -28,7 +28,7 @@ make                      # builds ./build/claufice and the web frontend into bu
 make run                  # ./build/claufice -c config.yaml
 ```
 
-第一次執行前先編輯 [config.yaml](../config.yaml)：登入帳號密碼和 `jwt.secret`（見[設定](./configuration.md)）。然後打開 `http://localhost:<backend.port>`（`config.yaml` 裡是 8889）。它與安裝好的辦公室互不干擾：員工在 `~/office_dev`（資料庫也在這裡，`~/office_dev/claufice.db`），自己的檔案在 `~/.local/share/claufice-dev`，使用 `claufice-dev` 這個 tmux socket。
+第一次執行前先編輯 [config.yaml](../../config.yaml)：登入帳號密碼和 `jwt.secret`（見[設定](./configuration.md)）。然後打開 `http://localhost:<backend.port>`（`config.yaml` 裡是 8889）。它與安裝好的辦公室互不干擾：員工在 `~/office_dev`（資料庫也在這裡，`~/office_dev/claufice.db`），自己的檔案在 `~/.local/share/claufice-dev`，使用 `claufice-dev` 這個 tmux socket。
 
 ## Make
 
@@ -72,7 +72,7 @@ Vite 會把 `/api`（包括 WebSocket）代理到 `VITE_DEV_API_TARGET`，預設
 | `web/frontend/src/page/<name>/` | 每個頁面一個資料夾：`office`、`employee`（座位）、`former`、`login` |
 | `web/frontend/src/components/` | 共用元件（上方列、人物、狀態標籤、對話框、提示訊息……） |
 | `config.yaml` | 從原始碼執行用的設定檔，與 `web/backend/config/config.go` 保持一致 |
-| `docs/` | 這些文件；`docs/claude-office/` 放規格和各階段筆記 |
+| `docs/` | 這些文件（`docs/zh/`，英文版在 `docs/en/`）；`docs/claude-office/` 放規格和各階段筆記 |
 
 ## 新增 API
 

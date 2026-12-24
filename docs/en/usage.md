@@ -1,6 +1,6 @@
 # Using the office
 
-English | [繁體中文](../docs-zh/usage.md)
+English | [繁體中文](../zh/usage.md)
 
 The web interface speaks Traditional Chinese and English. It follows your browser's language by default; change it with the language menu (the globe) in the top bar or on the sign-in page — the choice is kept in this browser. Below, buttons and statuses are named in Chinese as they appear in the Chinese interface.
 
