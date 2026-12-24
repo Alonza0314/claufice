@@ -1,0 +1,22 @@
+[Unit]
+Description=Claude Office (claufice) web backend
+Documentation=https://github.com/Alonza0314/claufice
+# the employees' sessions live in the tmux service, apart from this one: a
+# backend restart or upgrade never ends them. It must run first, or the
+# backend would start a tmux server inside its own service.
+Requires=claufice-tmux.service
+After=claufice-tmux.service
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h
+# first start: the user's own config from the packaged template (0600: it
+# holds the sign-in and the JWT secret)
+ExecStartPre=/bin/sh -c 'test -f "%h/.config/claufice/config.yaml" || install -D -m 600 /usr/share/claufice/config.yaml "%h/.config/claufice/config.yaml"'
+ExecStart=/usr/bin/claufice -c %h/.config/claufice/config.yaml
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

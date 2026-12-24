@@ -21,8 +21,9 @@ claufice (Claude Office): a web office where each employee is a `claude` CLI ses
 | `web/backend/internal/context/` | State and storage (`dbContext`, `DbIf`) |
 | `web/backend/model/` | Request / response structs |
 | `config.yaml` | Local config, keep it in sync with `config/config.go` |
-| `README.md` | The project's front page for visitors: what it is, quick start, links to `docs/`. No development details |
-| `docs/` | General documentation for people (usage, configuration, deployment, security, development). Keep it in step with changes |
+| `README.md` | The project's front page for visitors: what it is, quick start, links to `docs/en/`. No development details |
+| `docs/en/` | General documentation for people (usage, configuration, deployment, security, development). Keep it in step with changes |
+| `README-zh.md`, `docs/zh/`, `deb/README-zh.md` | The Traditional Chinese versions of `README.md`, `docs/en/` and `deb/README.md`. A change to an English document goes into its Chinese version too |
 | `docs/claude-office/` | The spec and the per-phase design notes Claude works from (`README.md`, `phaseN.md`) |
 
 ## Adding an API
@@ -45,6 +46,7 @@ Postman is not used; do not add a collection.
 - **401 means "our own session is invalid", nothing else.** On a 401 the frontend renews the session once, then logs the user out (`apiClient.ts`). When a call the backend makes to another service is rejected, answer 502 (or 403), never pass its 401 through.
 - **Never hard-code the API host or port in the frontend.** Use `apiBaseUrl` from `apiClient.ts` (the page's own origin). For a WebSocket, derive it: `apiBaseUrl.replace(/^http/, 'ws')`.
 - Errors answer `{message}` (`model.ResponseMessage`); in middleware use `abortWithError`.
+- **Documents come in English and Traditional Chinese.** Every document for people is written in both: `README.md` / `README-zh.md`, `docs/en/<name>.md` / `docs/zh/<name>.md`, `deb/README.md` / `deb/README-zh.md` (a new folder's README the same way). A new document gets both versions, each with the language switch under its title (`English | [繁體中文](...)` / `[English](...) | 繁體中文`); a change to one goes into the other in the same commit; links in a Chinese document point to the Chinese versions. Only `docs/claude-office/` (Claude's own notes) stays Chinese only.
 - **No hard-coded UI text.** Every string the user sees goes through the dictionary (`t('ns.key')`, keys in `src/i18n/locales/zh-TW/` and the same keys in `en/`); components that show text call `useI18n()`. Dates and numbers go through `Intl` with the current language. Backend messages stay English; the frontend translates them in the `errors` namespace.
 - A new logger tag needs both `logger/tag.go` and a field in `logger/logger.go`.
 - New config fields (including `trustedProxies` / `rateLimit` changes) go in `config/config.go` and `config.yaml`.

@@ -11,7 +11,7 @@ backend:
 
   db:
     type: "bbolt"
-    path: "/tmp/claufice.db"
+    path: "~/office_dev/claufice.db"
 
   frontendFilePath: "build/frontend"
 
@@ -27,11 +27,11 @@ backend:
     loginFailureWindow: 15m         # ... per window (a success resets it)
 
 office:
-  root: "~/office"                    # one folder per employee; ~ is the home directory
-  dataDir: "~/.local/share/claufice"  # the backend's own files: hooks settings, hook token
+  root: "~/office_dev"                # one folder per employee; ~ is the home directory (the installed office: ~/office)
+  dataDir: "~/.local/share/claufice-dev"  # the backend's own files: hooks settings, hook token (installed: ~/.local/share/claufice)
   claudePath: "claude"                # the claude CLI, looked up in PATH
   tmuxPath: "tmux"
-  tmuxSocket: "claufice"              # tmux -L name, apart from your own tmux
+  tmuxSocket: "claufice-dev"          # tmux -L name, apart from your own tmux (installed: claufice)
   maxActive: 0                        # how many employees may be at work at once; 0 = no limit
 
 logger:

@@ -1,0 +1,41 @@
+#!/bin/sh
+
+set -e
+
+# claufice runs as systemd *user* services of the user whose claude sign-in
+# it uses, so installing enables nothing by itself (the install script, or
+# the user, does). On an upgrade, users who already run it get the new
+# unit files and binary: their backend restarts, their tmux service (the
+# employees' sessions) is left alone.
+
+# users with a running systemd user manager
+running_users() {
+	loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'
+}
+
+reload_users() {
+	for user in $(running_users); do
+		systemctl --user -M "$user@" daemon-reload >/dev/null 2>&1 || true
+		if systemctl --user -M "$user@" is-active --quiet claufice.service 2>/dev/null; then
+			echo "[claufice] restarting claufice.service of $user (the employees' sessions keep running)"
+			systemctl --user -M "$user@" restart claufice.service || true
+		fi
+	done
+}
+
+if [ "${1:-}" = "configure" ]; then
+	reload_users
+	# install.sh (CLAUFICE_INSTALLER) does these steps itself
+	if [ -z "${2:-}" ] && [ -z "${CLAUFICE_INSTALLER:-}" ]; then
+		cat <<'EOF'
+[claufice] installed. As the user who runs claude (not root):
+  1. make sure the claude CLI is set up and signed in:  claude auth status
+  2. start the office:     systemctl --user enable --now claufice-tmux.service claufice.service
+  3. keep it running after logout and at boot:  sudo loginctl enable-linger "$USER"
+  4. edit ~/.config/claufice/config.yaml (created on the first start): change the
+     username, password and jwt.secret, then: systemctl --user restart claufice.service
+EOF
+	fi
+fi
+
+exit 0
