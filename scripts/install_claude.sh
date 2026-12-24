@@ -121,7 +121,7 @@ tool_install() {
 
 install_main "claude"
 
-if [ "$CHECK_ONLY" != true ]; then
-    # never sign in for the user: claufice does not touch the claude sign-in
+if [ "$CHECK_ONLY" != true ] && [ -z "${CLAUFICE_INSTALLER:-}" ]; then
+    # (install.sh checks the sign-in itself) never sign in for the user: claufice does not touch the claude sign-in
     info "Next: run claude once to finish its first-time setup and sign in"
 fi
