@@ -44,6 +44,8 @@ Edit [config.yaml](../../config.yaml) before the first run: the sign-in and `jwt
 
 Files embedded with `//go:embed` under `web/backend` trigger a rebuild like `.go` files do.
 
+The version under the name in the top bar comes from the build: a release (`deb/release.sh vX.Y.Z`) shows `vX.Y.Z`, any other build shows the latest `vX.Y.Z` tag plus the commit, e.g. `v0.2.1-37ba7ee`. `make frontend` rebuilds when that version changes; `APP_VERSION=... make` sets it by hand.
+
 ## Frontend with hot reload
 
 Run the backend (`make backend && make run`), then in `web/frontend`:

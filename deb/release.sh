@@ -34,7 +34,8 @@ DEB_OUTPUT="${PKGROOT}.deb"
 SHARE_DIR="usr/share/claufice"
 
 echo "[+] Building backend + frontend..."
-make
+# the top bar shows the release's own tag (a plain make adds the commit)
+APP_VERSION="$VERSION_TAG" make
 
 if [[ ! -f build/claufice ]]; then
     echo "Error: build/claufice not found"
