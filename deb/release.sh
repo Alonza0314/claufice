@@ -66,13 +66,19 @@ install -m 644 LICENSE "$PKGROOT/usr/share/doc/claufice/copyright"
 echo "[+] Writing the config template..."
 # each user's own copy is made from it on the first start of claufice.service
 # (~/.config/claufice/config.yaml): absolute frontend path, the database under
-# the user's home instead of /tmp, and port 9999 (make run keeps 8889, so a
-# source build can run next to an installed office)
+# ~/.local/share/claufice, port 9999, ~/office, ~/.local/share/claufice
+# and the claufice tmux socket (make run keeps 8889, ~/office_dev,
+# ~/.local/share/claufice-dev and claufice-dev, so a source build can run next
+# to an installed office)
 install -m 644 config.yaml "$PKGROOT/$SHARE_DIR/config.yaml"
 sed -i \
     -e 's|^\(  frontendFilePath:\).*|\1 "/usr/share/claufice/frontend"|' \
-    -e 's|^\(    path:\) "/tmp/claufice.db"|\1 "~/.local/share/claufice/claufice.db"|' \
+    -e 's|^\(    path:\) "~/office_dev/claufice.db"|\1 "~/.local/share/claufice/claufice.db"|' \
     -e 's|^\(  port:\) 8889|\1 9999|' \
+    -e 's|^\(  root:\) "~/office_dev"|\1 "~/office"|' \
+    -e 's|^\(  dataDir:\) "~/.local/share/claufice-dev"|\1 "~/.local/share/claufice"|' \
+    -e 's|^\(  tmuxSocket:\) "claufice-dev"|\1 "claufice"|' \
+    -e 's| (the installed office: ~/office)||' -e 's| (installed: [^)]*)||' \
     "$PKGROOT/$SHARE_DIR/config.yaml"
 grep -q 'frontendFilePath: "/usr/share/claufice/frontend"' "$PKGROOT/$SHARE_DIR/config.yaml" \
     || { echo "Error: frontendFilePath not set in the packaged config"; exit 1; }
@@ -80,6 +86,10 @@ grep -q 'path: "~/.local/share/claufice/claufice.db"' "$PKGROOT/$SHARE_DIR/confi
     || { echo "Error: db.path not set in the packaged config"; exit 1; }
 grep -q '^  port: 9999' "$PKGROOT/$SHARE_DIR/config.yaml" \
     || { echo "Error: port not set in the packaged config"; exit 1; }
+grep -q '^  root: "~/office"' "$PKGROOT/$SHARE_DIR/config.yaml" \
+    || { echo "Error: office.root not set in the packaged config"; exit 1; }
+grep -q '^  dataDir: "~/.local/share/claufice"' "$PKGROOT/$SHARE_DIR/config.yaml" \
+    || { echo "Error: office.dataDir not set in the packaged config"; exit 1; }
 grep -q 'tmuxSocket: "claufice"' "$PKGROOT/$SHARE_DIR/config.yaml" \
     || { echo "Error: office.tmuxSocket must be claufice (claufice-tmux.service)"; exit 1; }
 

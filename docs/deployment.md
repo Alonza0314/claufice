@@ -17,7 +17,7 @@ make
 make run          # ./build/claufice -c config.yaml
 ```
 
-The employees' sessions run in their own tmux server (`tmux -L claufice`): stopping or restarting claufice does not end them, and claufice starts every employee who was on duty when it starts again.
+The employees' sessions run in their own tmux server (`tmux -L claufice-dev` with the repository's `config.yaml`): stopping or restarting claufice does not end them, and claufice starts every employee who was on duty when it starts again.
 
 ## Running as a service
 

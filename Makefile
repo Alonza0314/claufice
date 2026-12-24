@@ -5,7 +5,7 @@ FRONTEND_SRC := $(shell find web/frontend -type f ! -path "web/frontend/dist/*" 
 FRONTEND_STAMP := build/frontend/.stamp
 
 # keep in sync with backend.db.path in config.yaml
-DB_PATH := /tmp/claufice.db
+DB_PATH := $(HOME)/office_dev/claufice.db
 
 all: backend frontend
 

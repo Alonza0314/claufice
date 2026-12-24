@@ -26,7 +26,7 @@ make                      # builds ./build/claufice and the web frontend into bu
 make run                  # ./build/claufice -c config.yaml
 ```
 
-Edit [config.yaml](../config.yaml) before the first run: the sign-in, `jwt.secret` and a lasting `db.path` (see [Configuration](./configuration.md)). Then open `http://localhost:<backend.port>` (8889 in `config.yaml`).
+Edit [config.yaml](../config.yaml) before the first run: the sign-in and `jwt.secret` (see [Configuration](./configuration.md)). Then open `http://localhost:<backend.port>` (8889 in `config.yaml`). It keeps apart from an installed office: employees in `~/office_dev` (with the database, `~/office_dev/claufice.db`), its own files in `~/.local/share/claufice-dev`, the `claufice-dev` tmux socket.
 
 ## Make
 

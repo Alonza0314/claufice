@@ -29,7 +29,7 @@ deb/
 1. the binary, the built frontend and the two user services;
 2. the config template: the repo's `config.yaml` with three changes, checked after the edit:
    - `frontendFilePath: "/usr/share/claufice/frontend"`
-   - `db.path: "~/.local/share/claufice/claufice.db"` (instead of `/tmp`, which is wiped on reboot)
+   - `db.path: "~/.local/share/claufice/claufice.db"` (instead of `make run`'s `~/office_dev/claufice.db`)
    - `port: 9999` (`make run` keeps 8889, so a build from source can run next to the installed office)
 3. `DEBIAN/`, with the version, the architecture and `Installed-Size`;
 4. `dpkg-deb --root-owner-group --build`: every file is owned by root, directories 0755, files 0644 (the binary 0755).
