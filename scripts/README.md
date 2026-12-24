@@ -1,6 +1,8 @@
 # scripts
 
-One script per tool claufice needs, so `install.sh` / `uninstall.sh` at the repository root can be assembled from them. Debian and Ubuntu only (the platforms of the `.deb`).
+English | [繁體中文](./README-zh.md)
+
+One script per tool claufice needs. `install.sh` at the repository root uses `install_curl.sh`, `install_tmux.sh` and `install_claude.sh` (run with curl, it downloads them from GitHub at the release's version); the others are for building from source. Debian and Ubuntu only (the platforms of the `.deb`).
 
 ## The tools
 
