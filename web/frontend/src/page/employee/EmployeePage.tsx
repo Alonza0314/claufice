@@ -23,6 +23,7 @@ import InfoPanel, { type ConnectionState } from './InfoPanel'
 import ManagePanel, { type SeatAction } from './ManagePanel'
 import DismissDialog from './DismissDialog'
 import ProfileDialog from './ProfileDialog'
+import FilesPanel from './files/FilesPanel'
 import styles from './employee-page.module.css'
 import terminalStyles from './terminal.module.css'
 
@@ -58,6 +59,9 @@ function EmployeeSeat({ id }: { id: string }) {
   // the terminal tab chosen; a shell connects the first time its tab is
   // opened, then its panel stays mounted (hidden) so its screen is kept
   const [chosenTab, setChosenTab] = useState<TerminalTab>('claude')
+  // the 「檔案」 panel reads the upload area the first time its tab is
+  // opened, then stays mounted (hidden) like the shells
+  const [filesOpened, setFilesOpened] = useState(false)
   // shells with a mounted panel, and those of them that ended on their own
   // (their tab stays, showing 「已結束」, until it is closed)
   const [openedShells, setOpenedShells] = useState<number[]>([])
@@ -107,7 +111,7 @@ function EmployeeSeat({ id }: { id: string }) {
     .filter((shell) => !closingShells.includes(shell))
     .sort((a, b) => a - b)
   // the chosen shell is gone (ended elsewhere, never opened here): Claude
-  const tab: TerminalTab = chosenTab === 'claude' || shellTabs.includes(chosenTab) ? chosenTab : 'claude'
+  const tab: TerminalTab = typeof chosenTab !== 'number' || shellTabs.includes(chosenTab) ? chosenTab : 'claude'
   const addBlocked = listedShells.length >= maxShells ? t('seat.shellLimit', { max: maxShells }) : ''
 
   const refreshShells = useCallback(() => {
@@ -116,7 +120,8 @@ function EmployeeSeat({ id }: { id: string }) {
 
   const selectTab = useCallback((next: TerminalTab, how: 'pointer' | 'keyboard') => {
     setChosenTab(next)
-    if (next !== 'claude') setOpenedShells((current) => (current.includes(next) ? current : [...current, next]))
+    if (typeof next === 'number') setOpenedShells((current) => (current.includes(next) ? current : [...current, next]))
+    else if (next === 'files') setFilesOpened(true)
     if (how === 'pointer') {
       setFocusRequests((current) => ({ ...current, [next]: (current[next] ?? 0) + 1 }))
     }
@@ -127,12 +132,13 @@ function EmployeeSeat({ id }: { id: string }) {
     void refresh()
   }, [refresh])
 
-  // drop a shell's tab and panel; the selection moves to a neighbour
+  // drop a shell's tab and panel; the selection moves to a neighbour (the
+  // 「檔案」 tab sits left of the first shell)
   async function closeShellTab(shell: number) {
     const index = shellTabs.indexOf(shell)
     if (tab === shell) {
       const rest = shellTabs.filter((other) => other !== shell)
-      setChosenTab(rest[index] ?? rest[index - 1] ?? 'claude')
+      setChosenTab(rest[index] ?? rest[index - 1] ?? 'files')
     }
     setOpenedShells((current) => current.filter((other) => other !== shell))
     setEndedShells((current) => current.filter((other) => other !== shell))
@@ -415,6 +421,22 @@ function EmployeeSeat({ id }: { id: string }) {
                   startButton={startButton}
                   startNote={startBlocked}
                 />
+              </div>
+              <div
+                role="tabpanel"
+                id={panelId(tabIdBase, 'files')}
+                aria-labelledby={tabId(tabIdBase, 'files')}
+                className={terminalStyles.tabPanel}
+                hidden={tab !== 'files'}
+              >
+                {filesOpened && (
+                  <FilesPanel
+                    id={id}
+                    visible={tab === 'files'}
+                    onError={addError}
+                    onSuccess={addSuccess}
+                  />
+                )}
               </div>
               {shellTabs.map((shell) => (
                 <div

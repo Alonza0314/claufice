@@ -38,6 +38,7 @@ Repository 裡的 [config.yaml](../../config.yaml) 是從原始碼執行時用�
 | `tmuxPath` | `tmux` | tmux 執行檔，從 `PATH` 中尋找。 |
 | `tmuxSocket` | `claufice` | tmux socket 名稱（`tmux -L claufice`），和你自己的 tmux 分開。Repository 的 `config.yaml` 設為 `claufice-dev`；安裝版的辦公室必須維持 `claufice`，也就是 `claufice-tmux.service` 的 socket。 |
 | `maxActive` | `0` | 同時能上班（有執行中的 session）的員工人數；`0` 表示沒有上限。超過上限時，新增員工、上班和重新聘用會回應 409；重新啟動不受限制；開機時，最早上班的員工依序恢復到上限為止，其餘的改為下班。 |
+| `maxUploadMB` | `1024` | 單次上傳到員工 `upload/` 資料夾（**檔案** 分頁）的大小上限，單位 MiB；超過會回應 413。 |
 
 `root` 和 `dataDir` 開頭的 `~` 代表你的家目錄。
 

@@ -21,12 +21,13 @@ interface TerminalTabsProps {
   addBlocked: string
 }
 
-// The 「Claude」「Shell N」… tabs above the seat's terminal (WAI-ARIA tabs,
-// activated on arrow keys, Home and End; Delete closes a shell tab), then 「＋」.
+// The 「Claude」「檔案」「Shell N」… tabs above the seat's terminal (WAI-ARIA
+// tabs, activated on arrow keys, Home and End; Delete closes a shell tab),
+// then 「＋」. Claude and Files are fixed; only shell tabs close.
 export default function TerminalTabs({ idBase, current, shells, ended, onSelect, onClose, onAdd, adding, addBlocked }: TerminalTabsProps) {
   const { t } = useI18n()
   const refs = useRef(new Map<TerminalTab, HTMLButtonElement>())
-  const tabs: TerminalTab[] = ['claude', ...shells]
+  const tabs: TerminalTab[] = ['claude', 'files', ...shells]
 
   function handleKey(event: KeyboardEvent<HTMLDivElement>) {
     const index = tabs.indexOf(current)
@@ -35,7 +36,7 @@ export default function TerminalTabs({ idBase, current, shells, ended, onSelect,
     else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length
     else if (event.key === 'Home') next = 0
     else if (event.key === 'End') next = tabs.length - 1
-    else if (event.key === 'Delete' && current !== 'claude') {
+    else if (event.key === 'Delete' && typeof current === 'number') {
       event.preventDefault()
       onClose(current)
       return
@@ -61,8 +62,8 @@ export default function TerminalTabs({ idBase, current, shells, ended, onSelect,
       <div className={styles.tabList} role="tablist" aria-label={t('seat.tabs.label')} onKeyDown={handleKey}>
         {tabs.map((tab) => {
           const selected = tab === current
-          const isShell = tab !== 'claude'
-          const label = isShell ? `Shell ${tab}` : 'Claude'
+          const isShell = typeof tab === 'number'
+          const label = isShell ? `Shell ${tab}` : tab === 'files' ? t('seat.tabs.files') : 'Claude'
           const isEnded = isShell && ended.includes(tab)
           return (
             <span key={tab} role="presentation" className={`${styles.tabItem} ${selected ? styles.tabSelected : ''}`}>

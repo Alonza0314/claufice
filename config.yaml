@@ -33,6 +33,7 @@ office:
   tmuxPath: "tmux"
   tmuxSocket: "claufice-dev"          # tmux -L name, apart from your own tmux (installed: claufice)
   maxActive: 0                        # how many employees may be at work at once; 0 = no limit
+  maxUploadMB: 1024                   # the most one upload to an employee's upload/ may be, in MiB
 
 logger:
   level: "info"

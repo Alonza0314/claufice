@@ -95,6 +95,19 @@ export type ApprovalDecisionDecisionEnum = typeof ApprovalDecisionDecisionEnum[k
 export interface ApprovalList {
     'approvals': Array<Approval>;
 }
+export interface CheckFilesRequest {
+    'paths': Array<string>;
+}
+export interface CheckFilesResponse {
+    /**
+     * Files that exist (an upload needs overwrite)
+     */
+    'existing': Array<string>;
+    /**
+     * Paths that cannot be written (a folder there, or a parent is a file)
+     */
+    'blocked': Array<string>;
+}
 export interface CreateEmployeeRequest {
     'name': string;
     'folder': string;
@@ -102,6 +115,9 @@ export interface CreateEmployeeRequest {
 }
 
 
+export interface CreateFolderRequest {
+    'path': string;
+}
 export interface DeleteFormerRequest {
     /**
      * Must be the employee\'s folder name (employeeId)
@@ -168,6 +184,39 @@ export interface EmployeeList {
     'active': number;
     'employees': Array<Employee>;
 }
+export interface FileEntry {
+    'name': string;
+    /**
+     * Relative to the upload area
+     */
+    'path': string;
+    'type': FileEntryTypeEnum;
+    /**
+     * Bytes; 0 for a folder
+     */
+    'size': number;
+    'modifiedAt': string;
+}
+
+export const FileEntryTypeEnum = {
+    File: 'file',
+    Dir: 'dir',
+    Link: 'link',
+} as const;
+
+export type FileEntryTypeEnum = typeof FileEntryTypeEnum[keyof typeof FileEntryTypeEnum];
+
+export interface FileList {
+    /**
+     * The folder listed, relative to the upload area
+     */
+    'path': string;
+    'entries': Array<FileEntry>;
+    /**
+     * office.maxUploadMB in bytes, the most one upload may be
+     */
+    'maxUploadBytes': number;
+}
 export interface FormerEmployee {
     /**
      * The folder name under `<office.root>/.former`
@@ -214,6 +263,10 @@ export interface MeResponse {
 export interface MessageResponse {
     'message'?: string;
 }
+export interface MoveFileRequest {
+    'from': string;
+    'to': string;
+}
 /**
  * manual = ask every time, acceptEdits = edit files without asking, plan = plan only
  */
@@ -238,12 +291,73 @@ export interface Profile {
 export interface Shell {
     'number': number;
 }
+export interface TextFile {
+    'path': string;
+    'content': string;
+    /**
+     * Changes whenever the file does; send it back when saving
+     */
+    'version': string;
+}
+export interface WriteTextFileRequest {
+    'path': string;
+    'content': string;
+    /**
+     * The version read; 409 when the file changed since. Leave out to overwrite
+     */
+    'version'?: string;
+    /**
+     * Create a new file; 409 when it exists
+     */
+    'create'?: boolean;
+}
 
 /**
  * DefaultApi - axios parameter creator
  */
 export const DefaultApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
+        /**
+         * Of the given paths, which already exist (an upload needs overwrite=true) and which cannot be written at all (a folder is in the way, or a parent is a file). 
+         * @summary Check paths before an upload
+         * @param {string} id The employee\&#39;s folder name
+         * @param {CheckFilesRequest} checkFilesRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        checkFiles: async (id: string, checkFilesRequest: CheckFilesRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('checkFiles', 'id', id)
+            // verify required parameter 'checkFilesRequest' is not null or undefined
+            assertParamExists('checkFiles', 'checkFilesRequest', checkFilesRequest)
+            const localVarPath = `/api/employees/{id}/files/check`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(checkFilesRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
         /**
          * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
          * @summary Hire an employee
@@ -275,6 +389,47 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(createEmployeeRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Creates a folder and its parents; 201 also when it exists.
+         * @summary Create a folder
+         * @param {string} id The employee\&#39;s folder name
+         * @param {CreateFolderRequest} createFolderRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createFolder: async (id: string, createFolderRequest: CreateFolderRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('createFolder', 'id', id)
+            // verify required parameter 'createFolderRequest' is not null or undefined
+            assertParamExists('createFolder', 'createFolderRequest', createFolderRequest)
+            const localVarPath = `/api/employees/{id}/files/folders`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(createFolderRequest, localVarRequestOptions, configuration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -359,6 +514,49 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
+         * Deletes a file, or a folder with everything in it. The upload area itself cannot be deleted.
+         * @summary Delete
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteFile: async (id: string, path: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('deleteFile', 'id', id)
+            // verify required parameter 'path' is not null or undefined
+            assertParamExists('deleteFile', 'path', path)
+            const localVarPath = `/api/employees/{id}/files`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            if (path !== undefined) {
+                localVarQueryParameter['path'] = path;
+            }
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
          * @summary Delete for good
          * @param {string} formerId The former employee\&#39;s folder name under .former
@@ -425,6 +623,49 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             // authentication cookieAuth required
 
             localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * The file\'s bytes, as an attachment (application/octet-stream). Opened with a plain link (same origin, the session cookie); not for the generated client. 
+         * @summary Download a file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        downloadFile: async (id: string, path: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('downloadFile', 'id', id)
+            // verify required parameter 'path' is not null or undefined
+            assertParamExists('downloadFile', 'path', path)
+            const localVarPath = `/api/employees/{id}/files/download`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            if (path !== undefined) {
+                localVarQueryParameter['path'] = path;
+            }
+
+            localVarHeaderParameter['Accept'] = 'application/octet-stream,application/json';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -717,6 +958,47 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
+         * Lists one folder of the employee\'s upload area, `<office.root>/<id>/upload` (see docs/claude-office/files.md): folders first, then by name. An upload area that does not exist yet is empty. 
+         * @summary List a folder of the upload area
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} [path] A folder in the upload area, relative to it; empty for the upload area itself
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listFiles: async (id: string, path?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('listFiles', 'id', id)
+            const localVarPath = `/api/employees/{id}/files`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            if (path !== undefined) {
+                localVarQueryParameter['path'] = path;
+            }
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Every dismissed employee, most recently dismissed first.
          * @summary Former employees
          * @param {*} [options] Override http request option.
@@ -833,6 +1115,90 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
+
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Moves a file or folder to another path in the upload area. 409 when the target exists.
+         * @summary Rename or move
+         * @param {string} id The employee\&#39;s folder name
+         * @param {MoveFileRequest} moveFileRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        moveFile: async (id: string, moveFileRequest: MoveFileRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('moveFile', 'id', id)
+            // verify required parameter 'moveFileRequest' is not null or undefined
+            assertParamExists('moveFile', 'moveFileRequest', moveFileRequest)
+            const localVarPath = `/api/employees/{id}/files`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(moveFileRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * The content of a text file to edit: at most 1 MiB, valid UTF-8, no NUL byte (415 otherwise). 
+         * @summary Read a text file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        readTextFile: async (id: string, path: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('readTextFile', 'id', id)
+            // verify required parameter 'path' is not null or undefined
+            assertParamExists('readTextFile', 'path', path)
+            const localVarPath = `/api/employees/{id}/files/text`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            if (path !== undefined) {
+                localVarQueryParameter['path'] = path;
+            }
 
             localVarHeaderParameter['Accept'] = 'application/json';
 
@@ -1136,6 +1502,100 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * Writes the request body to `path` in the upload area, creating the parent folders. At most office.maxUploadMB (413 past it). Without overwrite, an existing file answers 409. 
+         * @summary Upload one file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {File} body 
+         * @param {boolean} [overwrite] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        uploadFile: async (id: string, path: string, body: File, overwrite?: boolean, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('uploadFile', 'id', id)
+            // verify required parameter 'path' is not null or undefined
+            assertParamExists('uploadFile', 'path', path)
+            // verify required parameter 'body' is not null or undefined
+            assertParamExists('uploadFile', 'body', body)
+            const localVarPath = `/api/employees/{id}/files/upload`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            if (path !== undefined) {
+                localVarQueryParameter['path'] = path;
+            }
+
+            if (overwrite !== undefined) {
+                localVarQueryParameter['overwrite'] = overwrite;
+            }
+
+            localVarHeaderParameter['Content-Type'] = 'application/octet-stream';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Writes the content (at most 1 MiB). With version, 409 when the file changed since it was read; with create, 409 when it exists. 
+         * @summary Save a text file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {WriteTextFileRequest} writeTextFileRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        writeTextFile: async (id: string, writeTextFileRequest: WriteTextFileRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('writeTextFile', 'id', id)
+            // verify required parameter 'writeTextFileRequest' is not null or undefined
+            assertParamExists('writeTextFile', 'writeTextFileRequest', writeTextFileRequest)
+            const localVarPath = `/api/employees/{id}/files/text`
+                .replace('{id}', encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication cookieAuth required
+
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(writeTextFileRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -1145,6 +1605,20 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
 export const DefaultApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = DefaultApiAxiosParamCreator(configuration)
     return {
+        /**
+         * Of the given paths, which already exist (an upload needs overwrite=true) and which cannot be written at all (a folder is in the way, or a parent is a file). 
+         * @summary Check paths before an upload
+         * @param {string} id The employee\&#39;s folder name
+         * @param {CheckFilesRequest} checkFilesRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async checkFiles(id: string, checkFilesRequest: CheckFilesRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CheckFilesResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.checkFiles(id, checkFilesRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.checkFiles']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
         /**
          * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
          * @summary Hire an employee
@@ -1156,6 +1630,20 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.createEmployee(createEmployeeRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.createEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Creates a folder and its parents; 201 also when it exists.
+         * @summary Create a folder
+         * @param {string} id The employee\&#39;s folder name
+         * @param {CreateFolderRequest} createFolderRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async createFolder(id: string, createFolderRequest: CreateFolderRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<FileEntry>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createFolder(id, createFolderRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.createFolder']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -1186,6 +1674,20 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Deletes a file, or a folder with everything in it. The upload area itself cannot be deleted.
+         * @summary Delete
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async deleteFile(id: string, path: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteFile(id, path, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.deleteFile']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
          * @summary Delete for good
          * @param {string} formerId The former employee\&#39;s folder name under .former
@@ -1210,6 +1712,20 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.dismissEmployee(id, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.dismissEmployee']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * The file\'s bytes, as an attachment (application/octet-stream). Opened with a plain link (same origin, the session cookie); not for the generated client. 
+         * @summary Download a file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async downloadFile(id: string, path: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<File>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.downloadFile(id, path, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.downloadFile']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -1315,6 +1831,20 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Lists one folder of the employee\'s upload area, `<office.root>/<id>/upload` (see docs/claude-office/files.md): folders first, then by name. An upload area that does not exist yet is empty. 
+         * @summary List a folder of the upload area
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} [path] A folder in the upload area, relative to it; empty for the upload area itself
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listFiles(id: string, path?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<FileList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listFiles(id, path, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.listFiles']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Every dismissed employee, most recently dismissed first.
          * @summary Former employees
          * @param {*} [options] Override http request option.
@@ -1361,6 +1891,34 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.logout(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.logout']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Moves a file or folder to another path in the upload area. 409 when the target exists.
+         * @summary Rename or move
+         * @param {string} id The employee\&#39;s folder name
+         * @param {MoveFileRequest} moveFileRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async moveFile(id: string, moveFileRequest: MoveFileRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<FileEntry>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.moveFile(id, moveFileRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.moveFile']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * The content of a text file to edit: at most 1 MiB, valid UTF-8, no NUL byte (415 otherwise). 
+         * @summary Read a text file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async readTextFile(id: string, path: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<TextFile>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.readTextFile(id, path, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.readTextFile']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -1468,6 +2026,36 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             const localVarOperationServerBasePath = operationServerMap['DefaultApi.updateProfile']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * Writes the request body to `path` in the upload area, creating the parent folders. At most office.maxUploadMB (413 past it). Without overwrite, an existing file answers 409. 
+         * @summary Upload one file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {File} body 
+         * @param {boolean} [overwrite] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async uploadFile(id: string, path: string, body: File, overwrite?: boolean, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<FileEntry>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.uploadFile(id, path, body, overwrite, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.uploadFile']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Writes the content (at most 1 MiB). With version, 409 when the file changed since it was read; with create, 409 when it exists. 
+         * @summary Save a text file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {WriteTextFileRequest} writeTextFileRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async writeTextFile(id: string, writeTextFileRequest: WriteTextFileRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<TextFile>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.writeTextFile(id, writeTextFileRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.writeTextFile']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -1478,6 +2066,17 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
     const localVarFp = DefaultApiFp(configuration)
     return {
         /**
+         * Of the given paths, which already exist (an upload needs overwrite=true) and which cannot be written at all (a folder is in the way, or a parent is a file). 
+         * @summary Check paths before an upload
+         * @param {string} id The employee\&#39;s folder name
+         * @param {CheckFilesRequest} checkFilesRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        checkFiles(id: string, checkFilesRequest: CheckFilesRequest, options?: RawAxiosRequestConfig): AxiosPromise<CheckFilesResponse> {
+            return localVarFp.checkFiles(id, checkFilesRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
          * @summary Hire an employee
          * @param {CreateEmployeeRequest} createEmployeeRequest 
@@ -1486,6 +2085,17 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         createEmployee(createEmployeeRequest: CreateEmployeeRequest, options?: RawAxiosRequestConfig): AxiosPromise<Employee> {
             return localVarFp.createEmployee(createEmployeeRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Creates a folder and its parents; 201 also when it exists.
+         * @summary Create a folder
+         * @param {string} id The employee\&#39;s folder name
+         * @param {CreateFolderRequest} createFolderRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createFolder(id: string, createFolderRequest: CreateFolderRequest, options?: RawAxiosRequestConfig): AxiosPromise<FileEntry> {
+            return localVarFp.createFolder(id, createFolderRequest, options).then((request) => request(axios, basePath));
         },
         /**
          * Starts a new shell for the employee: the user\'s $SHELL in the employee\'s folder, in a tmux session apart from claude (see docs/claude-office/shell.md). Numbered from 1, the largest open number + 1. At most 10 per employee. 
@@ -1509,6 +2119,17 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.decideApproval(approvalId, approvalDecision, options).then((request) => request(axios, basePath));
         },
         /**
+         * Deletes a file, or a folder with everything in it. The upload area itself cannot be deleted.
+         * @summary Delete
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteFile(id: string, path: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.deleteFile(id, path, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
          * @summary Delete for good
          * @param {string} formerId The former employee\&#39;s folder name under .former
@@ -1528,6 +2149,17 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         dismissEmployee(id: string, options?: RawAxiosRequestConfig): AxiosPromise<FormerEmployee> {
             return localVarFp.dismissEmployee(id, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * The file\'s bytes, as an attachment (application/octet-stream). Opened with a plain link (same origin, the session cookie); not for the generated client. 
+         * @summary Download a file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        downloadFile(id: string, path: string, options?: RawAxiosRequestConfig): AxiosPromise<File> {
+            return localVarFp.downloadFile(id, path, options).then((request) => request(axios, basePath));
         },
         /**
          * Kills the shell\'s tmux session; 204 also when it is gone.
@@ -1608,6 +2240,17 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.listEvents(limit, options).then((request) => request(axios, basePath));
         },
         /**
+         * Lists one folder of the employee\'s upload area, `<office.root>/<id>/upload` (see docs/claude-office/files.md): folders first, then by name. An upload area that does not exist yet is empty. 
+         * @summary List a folder of the upload area
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} [path] A folder in the upload area, relative to it; empty for the upload area itself
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listFiles(id: string, path?: string, options?: RawAxiosRequestConfig): AxiosPromise<FileList> {
+            return localVarFp.listFiles(id, path, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Every dismissed employee, most recently dismissed first.
          * @summary Former employees
          * @param {*} [options] Override http request option.
@@ -1643,6 +2286,28 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
          */
         logout(options?: RawAxiosRequestConfig): AxiosPromise<void> {
             return localVarFp.logout(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Moves a file or folder to another path in the upload area. 409 when the target exists.
+         * @summary Rename or move
+         * @param {string} id The employee\&#39;s folder name
+         * @param {MoveFileRequest} moveFileRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        moveFile(id: string, moveFileRequest: MoveFileRequest, options?: RawAxiosRequestConfig): AxiosPromise<FileEntry> {
+            return localVarFp.moveFile(id, moveFileRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * The content of a text file to edit: at most 1 MiB, valid UTF-8, no NUL byte (415 otherwise). 
+         * @summary Read a text file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        readTextFile(id: string, path: string, options?: RawAxiosRequestConfig): AxiosPromise<TextFile> {
+            return localVarFp.readTextFile(id, path, options).then((request) => request(axios, basePath));
         },
         /**
          * Trades the refresh cookie for a new set of session cookies. The page calls it when a request answers 401, then retries that request once. 
@@ -1725,6 +2390,30 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
         updateProfile(id: string, profile: Profile, options?: RawAxiosRequestConfig): AxiosPromise<Profile> {
             return localVarFp.updateProfile(id, profile, options).then((request) => request(axios, basePath));
         },
+        /**
+         * Writes the request body to `path` in the upload area, creating the parent folders. At most office.maxUploadMB (413 past it). Without overwrite, an existing file answers 409. 
+         * @summary Upload one file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+         * @param {File} body 
+         * @param {boolean} [overwrite] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        uploadFile(id: string, path: string, body: File, overwrite?: boolean, options?: RawAxiosRequestConfig): AxiosPromise<FileEntry> {
+            return localVarFp.uploadFile(id, path, body, overwrite, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Writes the content (at most 1 MiB). With version, 409 when the file changed since it was read; with create, 409 when it exists. 
+         * @summary Save a text file
+         * @param {string} id The employee\&#39;s folder name
+         * @param {WriteTextFileRequest} writeTextFileRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        writeTextFile(id: string, writeTextFileRequest: WriteTextFileRequest, options?: RawAxiosRequestConfig): AxiosPromise<TextFile> {
+            return localVarFp.writeTextFile(id, writeTextFileRequest, options).then((request) => request(axios, basePath));
+        },
     };
 };
 
@@ -1732,6 +2421,18 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
  * DefaultApi - object-oriented interface
  */
 export class DefaultApi extends BaseAPI {
+    /**
+     * Of the given paths, which already exist (an upload needs overwrite=true) and which cannot be written at all (a folder is in the way, or a parent is a file). 
+     * @summary Check paths before an upload
+     * @param {string} id The employee\&#39;s folder name
+     * @param {CheckFilesRequest} checkFilesRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public checkFiles(id: string, checkFilesRequest: CheckFilesRequest, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).checkFiles(id, checkFilesRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
     /**
      * Creates the folder `<office.root>/<folder>` and the employee, then starts their claude session in tmux. The first start of a new folder asks whether to trust it: the user answers in the web terminal. 
      * @summary Hire an employee
@@ -1741,6 +2442,18 @@ export class DefaultApi extends BaseAPI {
      */
     public createEmployee(createEmployeeRequest: CreateEmployeeRequest, options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).createEmployee(createEmployeeRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Creates a folder and its parents; 201 also when it exists.
+     * @summary Create a folder
+     * @param {string} id The employee\&#39;s folder name
+     * @param {CreateFolderRequest} createFolderRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public createFolder(id: string, createFolderRequest: CreateFolderRequest, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).createFolder(id, createFolderRequest, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1767,6 +2480,18 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * Deletes a file, or a folder with everything in it. The upload area itself cannot be deleted.
+     * @summary Delete
+     * @param {string} id The employee\&#39;s folder name
+     * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public deleteFile(id: string, path: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).deleteFile(id, path, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Deletes the folder for good. `confirm` must be the employee\'s folder name (employeeId). With `purgeTranscripts`, also deletes claude\'s transcripts of that folder (`~/.claude/projects/<folder path>`); refused (409) while a current employee or another former employee uses the same folder name (they share those transcripts). 
      * @summary Delete for good
      * @param {string} formerId The former employee\&#39;s folder name under .former
@@ -1787,6 +2512,18 @@ export class DefaultApi extends BaseAPI {
      */
     public dismissEmployee(id: string, options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).dismissEmployee(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * The file\'s bytes, as an attachment (application/octet-stream). Opened with a plain link (same origin, the session cookie); not for the generated client. 
+     * @summary Download a file
+     * @param {string} id The employee\&#39;s folder name
+     * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public downloadFile(id: string, path: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).downloadFile(id, path, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -1876,6 +2613,18 @@ export class DefaultApi extends BaseAPI {
     }
 
     /**
+     * Lists one folder of the employee\'s upload area, `<office.root>/<id>/upload` (see docs/claude-office/files.md): folders first, then by name. An upload area that does not exist yet is empty. 
+     * @summary List a folder of the upload area
+     * @param {string} id The employee\&#39;s folder name
+     * @param {string} [path] A folder in the upload area, relative to it; empty for the upload area itself
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public listFiles(id: string, path?: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).listFiles(id, path, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Every dismissed employee, most recently dismissed first.
      * @summary Former employees
      * @param {*} [options] Override http request option.
@@ -1914,6 +2663,30 @@ export class DefaultApi extends BaseAPI {
      */
     public logout(options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).logout(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Moves a file or folder to another path in the upload area. 409 when the target exists.
+     * @summary Rename or move
+     * @param {string} id The employee\&#39;s folder name
+     * @param {MoveFileRequest} moveFileRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public moveFile(id: string, moveFileRequest: MoveFileRequest, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).moveFile(id, moveFileRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * The content of a text file to edit: at most 1 MiB, valid UTF-8, no NUL byte (415 otherwise). 
+     * @summary Read a text file
+     * @param {string} id The employee\&#39;s folder name
+     * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public readTextFile(id: string, path: string, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).readTextFile(id, path, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -2003,6 +2776,32 @@ export class DefaultApi extends BaseAPI {
      */
     public updateProfile(id: string, profile: Profile, options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).updateProfile(id, profile, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Writes the request body to `path` in the upload area, creating the parent folders. At most office.maxUploadMB (413 past it). Without overwrite, an existing file answers 409. 
+     * @summary Upload one file
+     * @param {string} id The employee\&#39;s folder name
+     * @param {string} path A path in the upload area, relative to it, \&#39;/\&#39; separated
+     * @param {File} body 
+     * @param {boolean} [overwrite] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public uploadFile(id: string, path: string, body: File, overwrite?: boolean, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).uploadFile(id, path, body, overwrite, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Writes the content (at most 1 MiB). With version, 409 when the file changed since it was read; with create, 409 when it exists. 
+     * @summary Save a text file
+     * @param {string} id The employee\&#39;s folder name
+     * @param {WriteTextFileRequest} writeTextFileRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public writeTextFile(id: string, writeTextFileRequest: WriteTextFileRequest, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).writeTextFile(id, writeTextFileRequest, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

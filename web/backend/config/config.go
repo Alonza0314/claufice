@@ -110,19 +110,24 @@ type OfficeIE struct {
 	// MaxActive is how many employees may be at work (have a session) at
 	// once; 0 (the default) is no limit
 	MaxActive int `yaml:"maxActive"`
+	// MaxUploadMB is the most one upload to an employee's upload folder may
+	// be, in MiB; 0 (or missing) is the default 1024
+	MaxUploadMB int `yaml:"maxUploadMB"`
 }
 
 // DefaultOffice is used for every office field left empty.
 var DefaultOffice = OfficeIE{
-	Root:       "~/office",
-	DataDir:    "~/.local/share/claufice",
-	ClaudePath: "claude",
-	TmuxPath:   "tmux",
-	TmuxSocket: "claufice",
+	Root:        "~/office",
+	DataDir:     "~/.local/share/claufice",
+	ClaudePath:  "claude",
+	TmuxPath:    "tmux",
+	TmuxSocket:  "claufice",
+	MaxUploadMB: 1024,
 }
 
 // WithDefaults returns o with every empty field replaced by its
-// DefaultOffice value (a negative MaxActive is 0, no limit).
+// DefaultOffice value (a negative MaxActive is 0, no limit; a zero or
+// negative MaxUploadMB is the default).
 func (o OfficeIE) WithDefaults() OfficeIE {
 	d := DefaultOffice
 	pick := func(v, def string) string {
@@ -138,6 +143,12 @@ func (o OfficeIE) WithDefaults() OfficeIE {
 		TmuxPath:   pick(o.TmuxPath, d.TmuxPath),
 		TmuxSocket: pick(o.TmuxSocket, d.TmuxSocket),
 		MaxActive:  max(o.MaxActive, 0),
+		MaxUploadMB: func() int {
+			if o.MaxUploadMB > 0 {
+				return o.MaxUploadMB
+			}
+			return d.MaxUploadMB
+		}(),
 	}
 }
 

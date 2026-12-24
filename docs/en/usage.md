@@ -55,6 +55,15 @@ Next to the **Claude** tab above the terminal you can open your own shells: **�
 - They are separate from claude: going on or off duty, restarting and interrupting never touch them, and they do not count toward `office.maxActive`. Running `claude` inside one is an ordinary claude session that the office does not track.
 - They keep running when you close the page or restart claufice. `exit` in a shell, or **×** on its tab, ends it; dismissing the employee ends them all.
 
+### Files
+
+The **Files** tab (next to **Claude**) is the employee's upload folder, `~/office/<folder>/upload`: what you hand the employee to work on. claude works in the employee's folder, so it can read everything there; just tell it, e.g. "look at upload/report.pdf".
+
+- **Upload** single files, several files or a whole folder with the buttons, or drag them onto the list. Folders keep their structure (empty sub-folders come along when you drag a folder in; the folder button cannot see them). When names are taken you choose: overwrite them all, skip them, or cancel. One upload may be at most `office.maxUploadMB` (1 GiB by default).
+- **Browse** folders, **download** files, **rename or move** (type the new path), **delete** (a folder goes with everything in it), and create folders.
+- **Edit text files** right on the page: click one to open the editor, **Ctrl+S** / **⌘S** saves. Text files up to 1 MiB can be edited; others can be downloaded. If the file changed since you opened it (claude edited it, say), you choose between reloading it and saving yours anyway.
+- Only `upload/` is shown or changed here; the rest of the employee's folder is left alone. Files work whether or not the employee is on duty; dismissing and rehiring move `upload/` with the folder.
+
 ## Statuses
 
 | Status | When | Needs you |

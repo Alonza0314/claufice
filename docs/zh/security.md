@@ -7,6 +7,7 @@
 - **能登入辦公室，就等於有這台機器的 shell。** 員工是以你的 Linux 使用者執行的 claude session，座位上的終端機會直接輸入到 session 裡。請像保護 SSH 金鑰一樣保護登入資訊。
 - **claufice 監聽所有網路介面**（`backend.port`），使用純 HTTP。請修改預設的 `admin` / `0000` 和 `jwt.secret`，在防火牆擋掉這個埠，並透過 SSH tunnel、Tailscale 或 HTTPS 反向代理連線（見[部署](./deployment.md#從其他機器連到辦公室)）。
 - **座位上的 shell 就是一般的 shell**：在這台機器上、以你的使用者、在員工資料夾裡執行。和 claude 不同，裡面沒有任何東西會詢問權限。shell 不會拿到 hook token。
+- **檔案分頁只碰得到 `upload/`。** 每個路徑都會檢查，所有檔案操作都經過開在員工 `upload/` 上的 `os.Root`，所以 `..` 和符號連結都到不了外面。下載一律以附件送出（`application/octet-stream`、`nosniff`、sandbox CSP），上傳的 HTML 檔不會在辦公室的網域上當成網頁執行。單次上傳受 `office.maxUploadMB` 限制，但總量不限。
 - **資料夾不是隔離。** 所有員工以同一個使用者執行，可以讀到彼此的資料夾以及你家目錄的其他內容。權限（每次詢問、自動改檔案、只規劃）是 claude 自己的權限系統，不是沙箱。不會提供 `bypassPermissions`。
 - **claufice 絕不讀取、儲存或轉送你的 claude 登入憑證。** 它執行的是 `claude` CLI，使用你自己的登入。
 

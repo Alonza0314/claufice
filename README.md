@@ -11,6 +11,7 @@ English | [繁體中文](./README-zh.md)
 - **Sessions that keep running.** Sessions live in tmux, apart from the web server: closing the page or restarting the backend never interrupts an employee, and employees on duty come back after a reboot.
 - **In your language.** The interface speaks Traditional Chinese and English, following your browser unless you pick one.
 - **Manage the team.** Hire, go off duty, restart, interrupt, edit an employee's title and standing instructions (their `CLAUDE.md`), dismiss and rehire — nothing is deleted until you say so.
+- **Hand over files.** Upload files or whole folders to an employee's `upload/` folder, browse them, download, rename, delete and edit text files right on the page.
 
 ## How it works
 

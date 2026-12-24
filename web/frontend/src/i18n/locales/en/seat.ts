@@ -104,6 +104,7 @@ const seat: Dictionary<typeof zh> = {
   'seat.term.closeTab': 'Close tab',
 
   'seat.tabs.label': 'Terminals',
+  'seat.tabs.files': 'Files',
   'seat.tabs.ended': ' (ended)',
   'seat.tabs.closeLabel': 'Close the {tab} tab',
   'seat.tabs.endLabel': 'End {tab}',
