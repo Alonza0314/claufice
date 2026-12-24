@@ -30,6 +30,8 @@ import zhSeat from './locales/zh-TW/seat'
 import enSeat from './locales/en/seat'
 import zhFormer from './locales/zh-TW/former'
 import enFormer from './locales/en/former'
+import zhFiles from './locales/zh-TW/files'
+import enFiles from './locales/en/files'
 
 const zhTW = {
   ...zhCommon,
@@ -45,6 +47,7 @@ const zhTW = {
   ...zhOffice,
   ...zhSeat,
   ...zhFormer,
+  ...zhFiles,
 }
 
 export type MessageKey = keyof typeof zhTW
@@ -63,6 +66,7 @@ const en: Record<MessageKey, string> = {
   ...enOffice,
   ...enSeat,
   ...enFormer,
+  ...enFiles,
 }
 
 export const messages: Record<Lang, Record<MessageKey, string>> = {

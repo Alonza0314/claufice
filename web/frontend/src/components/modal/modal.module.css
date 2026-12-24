@@ -30,6 +30,10 @@
   max-width: 640px;
 }
 
+.xl {
+  max-width: min(1280px, 100%);
+}
+
 /* a lit top edge */
 .modal::before {
   content: '';

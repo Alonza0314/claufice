@@ -18,7 +18,8 @@ interface ModalProps {
   actions?: ReactNode
   // false when the children bring their own buttons (e.g. a <form>)
   showFooter?: boolean
-  width?: 'md' | 'lg'
+  // xl: most of the viewport (e.g. a text editor)
+  width?: 'md' | 'lg' | 'xl'
 }
 
 // A centered glass dialog over a blurred backdrop. Escape, the × button and
@@ -64,7 +65,7 @@ export default function Modal({
       }}
     >
       <div
-        className={`${styles.modal} ${width === 'lg' ? styles.lg : ''}`}
+        className={`${styles.modal} ${width === 'md' ? '' : styles[width]}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

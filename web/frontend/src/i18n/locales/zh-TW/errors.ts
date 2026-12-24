@@ -60,6 +60,27 @@ const errors = {
   'errors.tooManyShells': '已經開了 {n} 個 shell：請先關掉一些',
   'errors.shellNumbers': 'shell 編號用完了：請關掉所有 shell，再從 1 開始',
 
+  // the upload area (files); {path} is a path under upload/
+  'errors.files.invalidPath': '路徑不正確',
+  'errors.files.notFound': '沒有這個檔案或資料夾',
+  'errors.files.exists': '已經存在：{path}',
+  'errors.files.inTheWay': '有檔案或資料夾擋住了：{path}',
+  'errors.files.notFolder': '不是資料夾：{path}',
+  'errors.files.notFile': '不是檔案：{path}',
+  'errors.files.tooLarge': '超過上傳上限 {n} MB',
+  'errors.files.notText': '不是文字檔',
+  'errors.files.tooLargeToEdit': '檔案太大，無法編輯（超過 1 MiB）',
+  'errors.files.textTooLarge': '文字超過 1 MiB',
+  'errors.files.changed': '檔案在打開之後被改過了',
+  'errors.files.moveIntoItself': '不能把資料夾搬進它自己裡面',
+  'errors.files.uploadRoot': 'upload 資料夾本身不能刪除或搬移',
+  'errors.files.tooManyPaths': '路徑太多（最多 {n} 個）',
+  'errors.files.uploadNotPlain': 'upload 不是一般的資料夾',
+  'errors.files.readFailed': '讀不到 upload 資料夾',
+  'errors.files.writeFailed': '無法寫入檔案',
+  'errors.files.deleteFailed': '無法刪除',
+  'errors.files.moveFailed': '無法搬移',
+
   // failed operations
   'errors.failed.createFolder': '無法建立資料夾',
   'errors.failed.createFormerFolder': '無法建立離職員工的資料夾',

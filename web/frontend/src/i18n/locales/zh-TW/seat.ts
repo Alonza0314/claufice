@@ -114,6 +114,7 @@ const seat = {
 
   // terminal tabs
   'seat.tabs.label': '終端機',
+  'seat.tabs.files': '檔案',
   'seat.tabs.ended': '（已結束）',
   'seat.tabs.closeLabel': '關閉 {tab} 分頁',
   'seat.tabs.endLabel': '結束 {tab}',
